@@ -609,6 +609,8 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .mco{font-size:15px;color:var(--mute);text-align:center}
 .mco b{font-family:var(--display);font-weight:800;font-size:20px;color:var(--amber)}
 .mplay{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.db-sel{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.db-sel button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--chalk);font:inherit;font-weight:700;font-size:15px}.db-sel button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:var(--on1)}
+.mplay:has(.ph-row.big){flex:1;margin-top:4px}#mPad:has(.ph-row.big){flex:1}.ph-row.big{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.ph-row.big .ph{height:auto;min-height:80px;border-radius:18px;font-size:clamp(44px,8vh,76px)}.ph-row.big .ph small{font-size:14px}
 .hist.mt td,.hist.mt th{text-align:center}
 .hist.mt td:first-child{text-align:left;color:var(--mute)}
 .hist.mt td.weak{color:#e2647a;font-weight:700}
@@ -623,6 +625,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .tr-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tr-actions.four{grid-template-columns:repeat(4,1fr)}
 .tr-actions.one{grid-template-columns:1fr}
+#train .play:has(.big4){flex:1;margin-top:4px}.tr-actions.big4{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.tr-actions.big4 .tr-btn{height:auto;min-height:90px;border-radius:18px}.tr-actions.big4 .tr-btn .n{font-size:clamp(48px,9vh,80px)}.tr-actions.big4 .tr-btn .s{font-size:15px}
 .tr-actions.bull3{grid-template-columns:repeat(3,1fr)}
 .tr-btn{height:clamp(84px,14vh,120px);border-radius:14px;background:var(--key);border:1px solid var(--line);font-weight:700;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tr-btn .n{font-family:var(--display);font-weight:800;font-size:40px;line-height:1}
@@ -2625,7 +2628,7 @@ function botVisit(rest,DO,A){
       if(b.bust)big.classList.add('warn');
       $('trTarget').innerHTML=run.done?'':'<b>'+bobsLabel(i)+'</b>Treffer bringt je +'+v+', kein Treffer −'+v;
       $('trStats').innerHTML=tile('Doppel-Quote',b.darts?fmtPct(b.hits/b.darts*100):'–',true)+tile('Treffer',fmt(b.hits))+tile('Darts',fmt(b.darts))+tile('Rekord',fmtBest('bobs',trainBest('bobs')));
-      acts.className='tr-actions four';
+      acts.className='tr-actions big4';
       morph(acts,[0,1,2,3].map(function(n){
         return '<button class="tr-btn'+(n?' hit':'')+'" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">'+(n===0?'kein Treffer':'Treffer')+'</span></button>';
       }).join(''));
@@ -2885,7 +2888,7 @@ function botVisit(rest,DO,A){
     halve:{name:function(){return 'Halve-It';},value:function(r){return r.score;},
       fmt:function(v){return v==null?'–':fmt(Math.round(v));},unit:'Punkte',title:'Endstand pro Spiel',tile:'Ø Punkte',
       result:function(r){return fmt(r.score)+' Pkt.';},status:function(r){return r.early?'abgebrochen':'fertig';}},
-    dbl:{name:function(r){return 'Doppel-Training · '+(r.order==='rand'?'zufällig':r.order==='weak'?'schwächste':'D1 bis Bull');},value:function(r){return r.att?r.hits/r.att*100:null;},
+    dbl:{name:function(r){return 'Doppel-Training · '+(r.order==='rand'?'zufällig':r.order==='weak'?'schwächste':r.order==='own'?'eigene Auswahl':'D1 bis Bull');},value:function(r){return r.att?r.hits/r.att*100:null;},
       fmt:function(v){return v==null?'–':pf.format(v)+' %';},unit:'Quote',title:'Doppelquote pro Training',tile:'Ø Quote',
       result:function(r){return r.hits+'/'+r.att+' · '+(r.att?Math.round(r.hits/r.att*100):0)+' %';},status:function(r){return r.early?'abgebrochen':'fertig';}},
     k170:{name:function(){return '170';},value:function(r){return r.me!=null?r.me:null;},
@@ -3466,7 +3469,10 @@ function botVisit(rest,DO,A){
   }
   /* ===== Doppel-Training ===== */
   var DB_ALL=[];for(var dbi=1;dbi<=20;dbi++)DB_ALL.push('D'+dbi);DB_ALL.push('Bull');
-  var DB=null, dbSet={order:'seq',per:3}, DBKEY='darts-dbl-run-v1';
+  var DB=null, dbSet={order:'seq',per:3,sel:['D4','D8','D16']}, DBKEY='darts-dbl-run-v1', DBSEL='darts-dbl-sel-v1';
+  /* eigene Auswahl der Doppel merken */
+  try{var _ds=JSON.parse(localStorage.getItem(DBSEL)||'null');if(_ds&&Array.isArray(_ds.sel))dbSet.sel=_ds.sel.filter(function(k){return /^(D([1-9]|1[0-9]|20)|Bull)$/.test(k);});if(_ds&&/^(seq|rand|weak|own)$/.test(_ds.order))dbSet.order=_ds.order;if(_ds&&(_ds.per===3||_ds.per===6||_ds.per===9))dbSet.per=_ds.per;}catch(e){}
+  function dbSetSave(){try{localStorage.setItem(DBSEL,JSON.stringify({sel:dbSet.sel,order:dbSet.order,per:dbSet.per}));}catch(e){}}
   function dbSave(){try{if(DB&&!DB.done)localStorage.setItem(DBKEY+sfx(players.active),JSON.stringify(DB));else localStorage.removeItem(DBKEY+sfx(players.active));}catch(e){}}
   function dbLoad(){try{var o=JSON.parse(localStorage.getItem(DBKEY+sfx(players.active))||'null');if(o&&Array.isArray(o.fields)&&Array.isArray(o.th))return o;}catch(e){}return null;}
   function dbWeak(n){
@@ -3484,7 +3490,7 @@ function botVisit(rest,DO,A){
   }
   function dbClose(){$('dblView').hidden=true;releaseWake();showHome();}
   function dbStart(fields){
-    var f=fields||(dbSet.order==='weak'?dbWeak(5):dbSet.order==='rand'?DB_ALL.slice().sort(function(){return Math.random()-.5;}):DB_ALL.slice());
+    var f=fields||(dbSet.order==='own'?DB_ALL.filter(function(k){return dbSet.sel.indexOf(k)>=0;}):dbSet.order==='weak'?dbWeak(5):dbSet.order==='rand'?DB_ALL.slice().sort(function(){return Math.random()-.5;}):DB_ALL.slice());
     DB={order:fields?'weak':dbSet.order,per:dbSet.per,fields:f,th:[],startedAt:Date.now(),done:false};
     dbSave();dbRender();
   }
@@ -3534,10 +3540,11 @@ function botVisit(rest,DO,A){
     if(!DB){
       h=(players.list.length>1?'<section class="ms-card"><span class="field-label">Spieler</span><div class="pick" style="margin:0">'+players.list.map(function(pl){return '<button type="button" data-dbw="'+pl.id+'" aria-pressed="'+(pl.id===players.active)+'">'+esc(pl.name)+'</button>';}).join('')+'</div></section>':'')+
         '<section class="ms-card"><span class="field-label">Reihenfolge</span><div class="pick" id="dbOrder" style="margin:0">'+
-        [['seq','D1 bis D20 und Bull'],['rand','Zufällig'],['weak','Nur meine schwächsten 5']].map(function(o){return '<button type="button" data-dbo="'+o[0]+'" aria-pressed="'+(dbSet.order===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+
-        '<span class="field-label" style="margin-top:12px">Darts pro Doppel</span><div class="pick" style="margin:0">'+[3,6].map(function(n){return '<button type="button" data-dbp="'+n+'" aria-pressed="'+(dbSet.per===n)+'">'+n+' Darts</button>';}).join('')+'</div>'+
-        '<p class="ms-note">'+(dbSet.order==='weak'?'Die App nimmt deine 5 schwächsten Doppel aus Training und Matches: '+dbWeak(5).join(', ')+'.':'Pro Dart tippst du an, ob er im Doppel, zu weit innen (Single) oder draussen (Out) war.')+'</p></section>'+
-        '<button class="btn primary ms-go" type="button" id="dbGo">Training starten</button>';
+        [['seq','D1 bis D20 und Bull'],['rand','Zufällig'],['weak','Nur meine schwächsten 5'],['own','Eigene Auswahl']].map(function(o){return '<button type="button" data-dbo="'+o[0]+'" aria-pressed="'+(dbSet.order===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+
+        (dbSet.order==='own'?'<span class="field-label" style="margin-top:12px">Welche Doppel?</span><div class="db-sel">'+DB_ALL.map(function(k){return '<button type="button" data-dbs="'+k+'" aria-pressed="'+(dbSet.sel.indexOf(k)>=0)+'">'+(k==='Bull'?'B':k.slice(1))+'</button>';}).join('')+'</div>':'')+
+        '<span class="field-label" style="margin-top:12px">Darts pro Doppel</span><div class="pick" style="margin:0">'+[3,6,9].map(function(n){return '<button type="button" data-dbp="'+n+'" aria-pressed="'+(dbSet.per===n)+'">'+n+' Darts</button>';}).join('')+'</div>'+
+        '<p class="ms-note">'+(dbSet.order==='own'?(dbSet.sel.length?'Du übst: '+DB_ALL.filter(function(k){return dbSet.sel.indexOf(k)>=0;}).join(', ')+'.':'Tippe die Doppel an, die du üben willst.'):dbSet.order==='weak'?'Die App nimmt deine 5 schwächsten Doppel aus Training und Matches: '+dbWeak(5).join(', ')+'.':'Pro Dart tippst du an, ob er im Doppel, zu weit innen (Single) oder draussen (Out) war.')+'</p></section>'+
+        '<button class="btn primary ms-go" type="button" id="dbGo"'+(dbSet.order==='own'&&!dbSet.sel.length?' disabled':'')+'>Training starten</button>';
     }else if(!DB.done){
       var ps=dbPos(), k=DB.fields[ps.fi], dots='';
       for(var i=0;i<DB.per;i++){var r=DB.th[ps.fi*DB.per+i];dots+='<i class="'+(r==='h'?'h':r==='s'?'s':r==='o'?'o':'')+'"></i>';}
@@ -3558,10 +3565,11 @@ function botVisit(rest,DO,A){
   }
   $('dbBody').addEventListener('click',function(e){
     var t=e.target.closest('button');if(!t)return;
-    if(t.dataset.dbo){dbSet.order=t.dataset.dbo;dbRender();return;}
-    if(t.dataset.dbp){dbSet.per=+t.dataset.dbp;dbRender();return;}
+    if(t.dataset.dbo){dbSet.order=t.dataset.dbo;dbSetSave();dbRender();return;}
+    if(t.dataset.dbp){dbSet.per=+t.dataset.dbp;dbSetSave();dbRender();return;}
+    if(t.dataset.dbs){var si=dbSet.sel.indexOf(t.dataset.dbs);if(si>=0)dbSet.sel.splice(si,1);else dbSet.sel.push(t.dataset.dbs);dbSetSave();dbRender();return;}
     if(t.dataset.dbw){if(t.dataset.dbw!==players.active)switchPlayer(t.dataset.dbw,true);DB=dbLoad()||null;dbRender();return;}
-    if(t.id==='dbGo'){dbStart();return;}
+    if(t.id==='dbGo'){if(dbSet.order==='own'&&!dbSet.sel.length)return;dbStart();return;}
     if(t.dataset.dbr){dbThrow(t.dataset.dbr);return;}
     if(t.id==='dbUndo'){if(DB&&DB.th.length){DB.th.pop();dbSave();dbRender();}return;}
     if(t.id==='dbEnd'){if(DB.th.length)dbFinish(true);else{DB=null;dbSave();dbRender();}return;}
@@ -4885,8 +4893,8 @@ function botVisit(rest,DO,A){
     }
     return {p:p,skip:true};
   }
-  function pgHitButtons(max){
-    return '<div class="ph-row">'+[0,1,2,3].map(function(n){return '<button type="button" class="ph" data-mh="'+n+'"'+(n>max?' disabled':'')+'>'+n+'<small>'+(n===1?'Treffer':'Treffer')+'</small></button>';}).join('')+'</div>';
+  function pgHitButtons(max,big){
+    return '<div class="ph-row'+(big?' big':'')+'">'+[0,1,2,3].map(function(n){return '<button type="button" class="ph" data-mh="'+n+'"'+(n>max?' disabled':'')+'>'+n+'<small>'+(n===1?'Treffer':'Treffer')+'</small></button>';}).join('')+'</div>';
   }
   function pgSlots(lab){
     var h='<div class="slots cr-slots">';
@@ -4898,7 +4906,7 @@ function botVisit(rest,DO,A){
     $('mCo').innerHTML='Ziel <b>'+esc(tgt)+'</b>';$('mCo').hidden=false;
     if(M.ps[turn].bot)return '<p class="hint" style="text-align:center;margin:20px 0">Der Bot wirft gleich.</p>';
     if(g==='atc'){h='<p class="hint" style="margin:0;text-align:center">Wie viele Felder hast du der Reihe nach getroffen?</p>'+pgHitButtons(Math.min(3,c.end-me.sc));}
-    else if(g==='bobs'){h='<p class="hint" style="margin:0;text-align:center">Treffer auf '+esc(tgt)+' ('+bobsVal(me.round)+' Punkte pro Treffer, ohne Treffer minus '+bobsVal(me.round)+')</p>'+pgHitButtons(3);}
+    else if(g==='bobs'){h='<p class="hint" style="margin:0;text-align:center">Treffer auf '+esc(tgt)+' ('+bobsVal(me.round)+' Punkte pro Treffer, ohne Treffer minus '+bobsVal(me.round)+')</p>'+pgHitButtons(3,true);}
     else if(g==='halve'){h=hvPad(tgt,mCur,me.sc);
     }else if(g==='shanghai'){
       var n=me.round+1;
@@ -5501,6 +5509,10 @@ function botVisit(rest,DO,A){
 'D1–D20 und Bull':['D1–D20 et bull','D1–D20 and bull','D1–D20 a Bull'],
 'D1 bis D20 und Bull':['D1 à D20 et bull','D1 to D20 and bull','D1 bis D20 a Bull'],
 'D1 bis Bull':['D1 au bull','D1 to bull','D1 bis Bull'],
+'Eigene Auswahl':['Choix libre','Own selection','Eege Choix'],
+'eigene Auswahl':['choix libre','own selection','eege Choix'],
+'Welche Doppel?':['Quels doubles ?','Which doubles?','Wéi eng Duebelen?'],
+'Tippe die Doppel an, die du üben willst.':['Touche les doubles que tu veux travailler.','Tap the doubles you want to practise.','Tipp d\'Duebelen un, déi s du iwwe wëlls.'],
 'Doppel-Training':['Entraînement doubles','Doubles training','Duebel-Training'],
 'zufällig':['au hasard','random','zoufälleg'],
 'schwächste':['les plus faibles','weakest','schwächst'],
