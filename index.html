@@ -627,7 +627,8 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .tr-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tr-actions.four{grid-template-columns:repeat(4,1fr)}
 .tr-actions.one{grid-template-columns:1fr}
-.xl-ctl{max-width:240px;margin:0 auto}.xl-last{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}.xl-last.ok{color:#3fbf7f}.xl-last.no{color:#e2647a}
+.xl-ctl{max-width:240px;margin:0 auto}
+#train .play:has(.tr-actions.xl){flex:1;margin-top:4px}#train .tr-actions.xl{flex:1;display:flex;flex-direction:column}#train .tr-actions.xl .tr-padwrap{flex:1;gap:10px}#train .tr-actions.xl .pad{flex:1;grid-auto-rows:1fr;gap:10px}#train .tr-actions.xl .key{height:auto;min-height:44px}#train .tr-actions.xl .key:not(.ok){font-size:clamp(40px,6vh,56px)}#train .tr-actions.xl .display{min-height:clamp(64px,10vh,110px)}#train .tr-actions.xl .display .val{font-size:clamp(54px,9vh,80px)}#train:has(.tr-actions.xl) .score .big{font-size:clamp(56px,11vh,120px)}.xl-last{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}.xl-last.ok{color:#3fbf7f}.xl-last.no{color:#e2647a}
 #train .play:has(.big4){flex:1;margin-top:4px}.tr-actions.big4{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.tr-actions.big4 .tr-btn{height:auto;min-height:90px;border-radius:18px}.tr-actions.big4 .tr-btn .n{font-size:clamp(48px,9vh,80px)}.tr-actions.big4 .tr-btn .s{font-size:15px}
 .tr-actions.bull3{grid-template-columns:repeat(3,1fr)}
 .tr-btn{height:clamp(84px,14vh,120px);border-radius:14px;background:var(--key);border:1px solid var(--line);font-weight:700;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -3024,7 +3025,7 @@ function botVisit(rest,DO,A){
         acts.className='tr-actions '+(ds.length===3?'bull3':'');
         morph(acts,ds.map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">'+(n===1?'Dart':'Darts')+'</span></button>';}).join(''));
       }else{
-        acts.className='tr-actions one';
+        acts.className='tr-actions one xl';
         morph(acts,padHtml('Aufnahme '+(xmax<3?'· '+xmax+(xmax===1?' Dart':' Darts'):''),'Punkte dieser Aufnahme',false));
       }
     }else if(run.kind==='k170'){
