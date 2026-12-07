@@ -7112,4 +7112,4 @@ function botVisit(rest,DO,A){
   })();
 })();
 </script>
-<style>html,body{overscroll-behavior:none}</style><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});var r=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(r)return;r=true;var bz=["match","train"].some(function(i){var e=document.getElementById(i);return e&&!e.hidden;});if(!bz)location.reload();});}</script>
+<style>html,body{overscroll-behavior:none}</style><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});var r=false,pend=false;function bz(){return ["match","train"].some(function(i){var e=document.getElementById(i);return e&&!e.hidden;});}function go(){if(r)return;if(bz()){pend=true;return;}r=true;location.reload();}navigator.serviceWorker.addEventListener("controllerchange",go);setInterval(function(){if(pend)go();},1500);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")navigator.serviceWorker.getRegistration().then(function(g){if(g)g.update();}).catch(function(){});});}</script>
