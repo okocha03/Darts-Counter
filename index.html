@@ -628,7 +628,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .tr-actions.four{grid-template-columns:repeat(4,1fr)}
 .tr-actions.one{grid-template-columns:1fr}
 .xl-ctl{max-width:240px;margin:0 auto}
-#train .play:has(.tr-actions.xl){flex:1;margin-top:4px}#train .tr-actions.xl{flex:1;display:flex;flex-direction:column}#train .tr-actions.xl .tr-padwrap{flex:1;gap:10px}#train .tr-actions.xl .pad{flex:1;grid-auto-rows:1fr;gap:10px}#train .tr-actions.xl .key{height:auto;min-height:44px}#train .tr-actions.xl .key:not(.ok){font-size:clamp(40px,6vh,56px)}#train .tr-actions.xl .display{min-height:clamp(64px,10vh,110px)}#train .tr-actions.xl .display .val{font-size:clamp(54px,9vh,80px)}#train:has(.tr-actions.xl) .score .big{font-size:clamp(56px,11vh,120px)}.xl-last{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}.xl-last.ok{color:#3fbf7f}.xl-last.no{color:#e2647a}
+#train .tr-actions.xl .key{height:clamp(56px,10vh,90px)}@media (max-height:740px){#train .tr-actions.xl .key{height:clamp(52px,8.6vh,90px)}}#train:has(.tr-actions.xl) .score .big{font-size:clamp(56px,11vh,120px)}.xl-last{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}.xl-last.ok{color:#3fbf7f}.xl-last.no{color:#e2647a}
 #train .play:has(.big4){flex:1;margin-top:4px}.tr-actions.big4{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.tr-actions.big4 .tr-btn{height:auto;min-height:90px;border-radius:18px}.tr-actions.big4 .tr-btn .n{font-size:clamp(48px,9vh,80px)}.tr-actions.big4 .tr-btn .s{font-size:15px}
 .tr-actions.bull3{grid-template-columns:repeat(3,1fr)}
 .tr-btn{height:clamp(84px,14vh,120px);border-radius:14px;background:var(--key);border:1px solid var(--line);font-weight:700;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -3026,7 +3026,7 @@ function botVisit(rest,DO,A){
         morph(acts,ds.map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">'+(n===1?'Dart':'Darts')+'</span></button>';}).join(''));
       }else{
         acts.className='tr-actions one xl';
-        morph(acts,padHtml('Aufnahme '+(xmax<3?'· '+xmax+(xmax===1?' Dart':' Darts'):''),'Punkte dieser Aufnahme',false));
+        morph(acts,'<div class="tr-padwrap"><div class="display mx'+(trWarn?' err':'')+'"><div class="val'+(trNum===''?' empty':'')+'">'+(trNum===''?'–':trNum)+'</div><div class="hint-line'+(trWarn?' warn':'')+'">'+(trWarn||(xmax<3?'Nur noch '+xmax+(xmax===1?' Dart':' Darts'):'&nbsp;'))+'</div></div>'+padHtml('','',false).replace(/^[\s\S]*?(<div class="pad">)/,'$1'));
       }
     }else if(run.kind==='k170'){
       var kc=k170Calc(run);
@@ -5799,6 +5799,8 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Nur noch {0} Darts':['Plus que {0} fléchettes','Only {0} darts left','Nach just {0} Darts'],
+'Nur noch {0} Dart':['Plus que {0} fléchette','Only {0} dart left','Nach just {0} Dart'],
 '{0} in {1} Darts':['{0} en {1} fléchettes','{0} in {1} darts','{0} an {1} Darts'],
 '{0}/{1} Legs':['{0}/{1} legs','{0}/{1} legs','{0}/{1} Legs'],
 'bestes {0} D.':['meilleur {0} fl.','best {0} d.','bescht {0} D.'],
