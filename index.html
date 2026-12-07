@@ -627,6 +627,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .tr-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tr-actions.four{grid-template-columns:repeat(4,1fr)}
 .tr-actions.one{grid-template-columns:1fr}
+.xl-ctl{max-width:240px;margin:0 auto}.xl-last{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}.xl-last.ok{color:#3fbf7f}.xl-last.no{color:#e2647a}
 #train .play:has(.big4){flex:1;margin-top:4px}.tr-actions.big4{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}.tr-actions.big4 .tr-btn{height:auto;min-height:90px;border-radius:18px}.tr-actions.big4 .tr-btn .n{font-size:clamp(48px,9vh,80px)}.tr-actions.big4 .tr-btn .s{font-size:15px}
 .tr-actions.bull3{grid-template-columns:repeat(3,1fr)}
 .tr-btn{height:clamp(84px,14vh,120px);border-radius:14px;background:var(--key);border:1px solid var(--line);font-weight:700;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -927,6 +928,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       <div class="t-sec">Training</div>
       <div class="t-train">
         <button class="mtile" type="button" data-hk="k121"><span class="nm">121 Checkout</span><span class="who">Checkout üben</span></button>
+        <button class="mtile" type="button" data-hk="xlim"><span class="nm">X01 Limit</span><span class="who">z. B. 501 in höchstens 18 Darts</span></button>
         <button class="mtile" type="button" data-hk="k170"><span class="nm">170</span><span class="who">12, 9, 6 Darts gegen den Wixxer</span></button>
         <button class="mtile" type="button" data-hk="dbl"><span class="nm">Doppel</span><span class="who">D1–D20 und Bull</span></button>
         <button class="mtile" type="button" data-hk="score"><span class="nm">99 Darts</span><span class="who">Jedes Feld zählt, Zielfeld frei wählbar</span></button>
@@ -1447,6 +1449,7 @@ function botVisit(rest,DO,A){
         if(h.lastAtc==='any'||h.lastAtc==='D'||h.lastAtc==='T')hist.lastAtc=h.lastAtc;
         if(h.last121===10||h.last121===20)hist.last121=h.last121;
         if(h.last121f==='stay'||h.last121f==='fall')hist.last121f=h.last121f;
+        if(h.lastXl&&XL_MIN[h.lastXl.start]&&h.lastXl.lim>=XL_MIN[h.lastXl.start]&&h.lastXl.lim<=99)hist.lastXl={start:h.lastXl.start,lim:h.lastXl.lim};
         if(h.lastCr&&(h.lastCr.mode==='solo'||h.lastCr.mode==='bot'))hist.lastCr=h.lastCr;
         if(typeof h.lastScore==='string'&&/^([TDS]([1-9]|1[0-9]|20)|-|B)$/.test(h.lastScore))hist.lastScore=h.lastScore;
       }
@@ -2565,6 +2568,7 @@ function botVisit(rest,DO,A){
   function trainInput(n){
     if(!run||run.done)return;
     if(run.kind==='bull'){run.seq.push(n);saveRun();renderTrain();return;}
+    if(run.kind==='xlim'){if(run.pend==null||n<1||n>3)return;run.seq.push({p:run.pend,d:n});run.pend=null;saveRun();renderTrain();return;}
     if(run.kind==='k170'){if(n>k170Calc(run).lim)return;run.seq.push(n);saveRun();if(xOver()){finishRun(false);return;}renderTrain();return;}
     if(run.kind==='k121'){
       run.seq.push(n);saveRun();
@@ -2592,6 +2596,7 @@ function botVisit(rest,DO,A){
   }
   function trainUndo(){
     if(run&&!run.done&&run.kind==='cricket'){crUndo();return;}
+    if(run&&!run.done&&run.kind==='xlim'&&run.pend!=null){run.pend=null;trWarn='';renderTrain();return;}
     if(run&&!run.done&&run.hc&&run.hc.length){run.hc.pop();saveRun();renderTrain();return;}
     if(!run||run.done||!run.seq.length)return;
     if(timed(run)&&paused())return;
@@ -2719,7 +2724,7 @@ function botVisit(rest,DO,A){
     if(k==='bull'||k==='k170'){showHome();return;}
     if(MS_GAMES[k])openMatchSetup(k);else{showHome();openSetupFor(k);fromHome=true;}
   });
-  $('trAgain').addEventListener('click',function(){startRun(run.kind,run.kind==='atc'?run.variant:run.kind==='k121'?(run.stay?'stay':'fall'):run.kind==='score'?run.target:run.kind==='cricket'?{mode:run.mode,avg:run.botAvg}:run.chId);});
+  $('trAgain').addEventListener('click',function(){startRun(run.kind,run.kind==='atc'?run.variant:run.kind==='k121'?(run.stay?'stay':'fall'):run.kind==='xlim'?{start:run.start,lim:run.lim}:run.kind==='score'?run.target:run.kind==='cricket'?{mode:run.mode,avg:run.botAvg}:run.chId);});
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&run&&!run.done&&timed(run)&&!paused())requestWake();
   });
@@ -2826,6 +2831,19 @@ function botVisit(rest,DO,A){
     return {b25:b25,b50:b50,hits:b25+b50,att:r.seq.length,pts:pts,bestV:bestV};
   }
   /* 170: zuerst mit 12, dann 9, dann 6 Darts checken. Nicht geschafft = Punkt für den Wixxer, bei 4 ist es verloren */
+  /* X01 Limit: Startzahl in höchstens N Darts auschecken. Pro Leg ein Versuch, so lange man will. */
+  var XL_STARTS=[101,170,301,501,701], XL_MIN={101:2,170:3,301:6,501:9,701:12}, XL_DEF={101:6,170:6,301:12,501:18,701:24};
+  function xlCalc(r){
+    var cur={rest:r.start,used:0}, legs=[], ok=0, best=null, pts=0, darts=0;
+    r.seq.forEach(function(v){
+      darts+=v.d;var bust=v.p>cur.rest||cur.rest-v.p===1;
+      if(!bust){cur.rest-=v.p;pts+=v.p;}
+      cur.used+=v.d;
+      if(cur.rest===0){legs.push({ok:true,d:cur.used});ok++;if(best==null||cur.used<best)best=cur.used;cur={rest:r.start,used:0};}
+      else if(cur.used>=r.lim){legs.push({ok:false,d:cur.used,rest:cur.rest});cur={rest:r.start,used:0};}
+    });
+    return {cur:cur,legs:legs,ok:ok,best:best,att:legs.length,pts:pts,darts:darts,avg:darts?pts/darts*3:null,left:r.lim-cur.used,last:legs[legs.length-1]||null,lastAt:legs.length};
+  }
   var K170=[12,9,6];
   function k170Calc(r){
     var lv=0,me=0,wx=0,won=false,over=false,darts=0,fails=[0,0,0];
@@ -2894,6 +2912,9 @@ function botVisit(rest,DO,A){
     dbl:{name:function(r){return 'Doppel-Training · '+(r.order==='rand'?'zufällig':r.order==='weak'?'schwächste':r.order==='own'?'eigene Auswahl':'D1 bis Bull');},value:function(r){return r.att?r.hits/r.att*100:null;},
       fmt:function(v){return v==null?'–':pf.format(v)+' %';},unit:'Quote',title:'Doppelquote pro Training',tile:'Ø Quote',
       result:function(r){return r.hits+'/'+r.att+' · '+(r.att?Math.round(r.hits/r.att*100):0)+' %';},status:function(r){return r.early?'abgebrochen':'fertig';}},
+    xlim:{name:function(r){return 'X01 Limit · '+r.start+' in '+r.lim+' Darts';},value:function(r){return r.att?r.hits/r.att*100:null;},
+      fmt:function(v){return v==null?'–':pf.format(v)+' %';},unit:'Quote',title:'Geschaffte Legs pro Session',tile:'Ø Quote',
+      result:function(r){return r.hits+'/'+r.att+' Legs'+(r.best?' · bestes '+r.best+' D.':'');},status:function(){return 'fertig';}},
     k170:{name:function(){return '170';},value:function(r){return r.me!=null?r.me:null;},
       fmt:function(v){return v==null?'–':pf.format(v)+' von 3';},unit:'Stufen',title:'Geschaffte Stufen pro Spiel',tile:'Ø Stufen',
       result:function(r){return (r.won?'Gewonnen':r.early?'Abgebrochen':'Verloren')+' · '+r.me+':'+r.wx;},status:function(r){return r.won?'gewonnen':r.early?'abgebrochen':'verloren';}},
@@ -2904,18 +2925,20 @@ function botVisit(rest,DO,A){
       fmt:function(v){return fmtAvg(v);},unit:'Ø',title:'Ø 3 Darts pro Session',tile:'Ø 3 Darts',
       result:function(r){return 'Ø '+fmtAvg(r.att?r.pts/r.att:null)+(sfNone(r.target)?'':' · '+sfName(r.target)+' '+(r.att?pf.format(r.tri/(r.att*3)*100):'–')+' %');},status:function(r){return r.early?'abgebrochen':'99 Darts';}}
   };
-  function xkKey(r){return r.kind==='party'?'party:'+r.game:r.kind==='score'?'score:'+r.target:r.kind==='cricket'?'cricket:'+r.mode:r.kind;}
+  function xkKey(r){return r.kind==='party'?'party:'+r.game:r.kind==='score'?'score:'+r.target:r.kind==='xlim'?'xlim:'+r.start+':'+r.lim:r.kind==='cricket'?'cricket:'+r.mode:r.kind;}
   function xkOf(key){return XK[key.split(':')[0]]||null;}
   function startX(kind,opt){
     if(kind==='k121'){hist.last121f=opt==='stay'?'stay':'fall';saveHist();return {rounds:0,stay:opt==='stay'};}
     if(kind==='cricket'){crMult=1;hist.lastCr=opt;saveHist();return {mode:opt.mode,botAvg:opt.avg||50,turns:[],cur:[]};}
     if(kind==='score'){hist.lastScore=opt;saveHist();return {target:opt};}
+    if(kind==='xlim'){var xo=opt&&XL_MIN[opt.start]?opt:{start:501,lim:18};hist.lastXl={start:xo.start,lim:xo.lim};saveHist();return {start:xo.start,lim:xo.lim,pend:null};}
     return {};
   }
   function xRecord(rec){
     if(run.kind==='cricket'){var cc=crCalc(run);rec.aw=crAwSum(run.turns.filter(function(t){return t.who==='p';}).map(function(t){return t.darts;}));rec.mode=run.mode;rec.botAvg=run.botAvg;rec.rounds=cc.rounds;rec.darts=cc.darts.p;rec.marks=cc.tot.p;
       rec.won=cc.winner==='p';rec.ptsP=cc.pts.p;rec.ptsB=cc.pts.b;rec.hits=cc.tot.p;rec.att=cc.darts.p;rec.early=!cc.winner;return;}
     if(run.kind==='k170'){var kc=k170Calc(run);rec.won=kc.won;rec.me=kc.me;rec.wx=kc.wx;rec.lv=kc.lv;rec.hits=kc.me;rec.att=kc.att;rec.darts=kc.darts;rec.early=!kc.over;return;}
+    if(run.kind==='xlim'){var xc=xlCalc(run);rec.start=run.start;rec.lim=run.lim;rec.hits=xc.ok;rec.att=xc.att;rec.best=xc.best;rec.darts=xc.darts;rec.pts=xc.pts;rec.early=false;return;}
     if(run.kind==='bull'){var bc=bullCalc(run);rec.hits=bc.hits;rec.att=bc.att;rec.b25=bc.b25;rec.b50=bc.b50;rec.pts=bc.pts;rec.bestV=bc.bestV;rec.early=false;return;}
     if(run.kind==='k121'){var a=k121Calc(run);rec.rounds=run.rounds;rec.best=a.best;rec.hits=a.hits;rec.att=a.att;rec.end=a.target;rec.floor=a.floor;rec.darts=a.darts;rec.c3=a.c3;rec.early=false;}
     else if(run.kind==='halve'){var h=halveCalc(run);rec.score=h.score;rec.hits=h.hits;rec.att=h.round;rec.early=!h.over;}
@@ -2924,7 +2947,7 @@ function botVisit(rest,DO,A){
   }
   function xOver(){
     if(run.kind==='k121')return k121Calc(run).over;
-    if(run.kind==='bull')return false;
+    if(run.kind==='bull'||run.kind==='xlim')return false;
     if(run.kind==='k170')return k170Calc(run).over;
     if(run.kind==='halve')return halveCalc(run).over;
     return scoreCalc(run).over;
@@ -2943,6 +2966,19 @@ function botVisit(rest,DO,A){
   }
   function xSubmit(n){
     trWarn='';
+    if(run.kind==='xlim'){
+      var xc=xlCalc(run), maxD=Math.min(3,xc.left), rest=xc.cur.rest;
+      if(run.pend!=null)return;
+      if(n>180||!visitPossible(n)){trWarn=n>180?'Höchstens 180':'Mit 3 Darts nicht möglich';renderTrain();return;}
+      if(!REACH[maxD][n]){trWarn='Mit '+maxD+(maxD===1?' Dart':' Darts')+' nicht möglich';renderTrain();return;}
+      if(n===rest){
+        var mn=minFinishDarts(n,true);
+        if(mn==null||mn>maxD){trWarn='Mit '+maxD+(maxD===1?' Dart':' Darts')+' kein Checkout möglich';renderTrain();return;}
+        trNum='';
+        if(mn===maxD)run.seq.push({p:n,d:maxD});else run.pend=n;
+      }else{trNum='';run.seq.push({p:n,d:maxD});}
+      saveRun();renderTrain();return;
+    }
     if(run.kind==='halve'){
       var max=HALVE[run.seq.length].max;
       if(n>max){trWarn='Auf '+HALVE[run.seq.length].l+' gehen höchstens '+max;renderTrain();return;}
@@ -2973,6 +3009,24 @@ function botVisit(rest,DO,A){
       morph(acts,'<button class="tr-btn" type="button" data-t="0"><span class="n">✕</span><span class="s">Daneben</span></button>'+
         '<button class="tr-btn hit" type="button" data-t="25"><span class="n">25</span><span class="s">Bull</span></button>'+
         '<button class="tr-btn hit" type="button" data-t="50"><span class="n">50</span><span class="s">Bullseye</span></button>');
+    }else if(run.kind==='xlim'){
+      var xc=xlCalc(run), xmax=Math.min(3,xc.left), last=xc.last;
+      $('trTitle').textContent='X01 Limit';
+      $('trBigLabel').textContent='Rest';
+      $('trBigRight').textContent='Leg '+(xc.att+1)+' · noch '+xc.left+(xc.left===1?' Dart':' Darts');
+      big.textContent=fmt(xc.cur.rest);
+      var xrt=xc.cur.rest<=170?routeText(xc.cur.rest,true,xmax):'';
+      $('trTarget').innerHTML=run.done?'':run.pend!=null?'<b>Gecheckt!</b>Mit wie vielen Darts in dieser Aufnahme?':
+        '<b>'+run.start+'</b>in höchstens '+run.lim+' Darts'+(xrt?' · Weg: '+xrt:'')+(last&&xc.cur.used===0?'<br><span class="xl-last '+(last.ok?'ok':'no')+'">'+(last.ok?'Letztes Leg geschafft in '+last.d+' Darts':'Letztes Leg nicht geschafft, Rest '+last.rest)+'</span>':'');
+      $('trStats').innerHTML=tile('Geschafft',xc.ok+' / '+xc.att,true)+tile('Quote',xc.att?pf.format(Math.round(xc.ok/xc.att*1000)/10)+' %':'–')+tile('Bestes Leg',xc.best?xc.best+' D.':'–')+tile('Ø 3 Darts',fmtAvg(xc.avg));
+      if(run.pend!=null){
+        var mnd=minFinishDarts(run.pend,true)||1, ds=[];for(var xd=mnd;xd<=xmax;xd++)ds.push(xd);
+        acts.className='tr-actions '+(ds.length===3?'bull3':'');
+        morph(acts,ds.map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">'+(n===1?'Dart':'Darts')+'</span></button>';}).join(''));
+      }else{
+        acts.className='tr-actions one';
+        morph(acts,padHtml('Aufnahme '+(xmax<3?'· '+xmax+(xmax===1?' Dart':' Darts'):''),'Punkte dieser Aufnahme',false));
+      }
     }else if(run.kind==='k170'){
       var kc=k170Calc(run);
       $('trTitle').textContent='170';
@@ -3025,6 +3079,9 @@ function botVisit(rest,DO,A){
       if(run.kind==='bull'){
         $('trDoneTitle').textContent='Training fertig';
         $('trDoneText').textContent=r.hits+' von '+r.att+' Darts im Bull ('+(r.att?pf.format(r.hits/r.att*100):'0')+' %), davon '+r.b50+'× Bullseye.'+(run.record?' Neuer Rekord!':'');
+      }else if(run.kind==='xlim'){
+        $('trDoneTitle').textContent='Session vorbei';
+        $('trDoneText').textContent=r.start+' in höchstens '+r.lim+' Darts: '+r.hits+' von '+r.att+' Legs geschafft'+(r.best?', bestes Leg '+r.best+' Darts':'')+'.'+(run.record?' Neuer Rekord!':'');
       }else if(run.kind==='k170'){
         $('trDoneTitle').textContent=r.won?'Gewonnen!':r.early?'Beendet':'Verloren';
         $('trDoneText').textContent=r.won?'Du hast alle drei Stufen geschafft. Der Wixxer hat '+r.wx+' von 4 Punkten.':r.early?'Du hast '+r.me+' von 3 Stufen geschafft, der Wixxer hat '+r.wx+' Punkte.':'Der Wixxer hat 4 Punkte. Du bist auf Stufe '+(r.lv+1)+' hängen geblieben ('+K170[r.lv]+' Darts).';
@@ -3960,6 +4017,8 @@ function botVisit(rest,DO,A){
       else if(r.mode==='bot')it.unshift(['Punkte',r.ptsP+':'+r.ptsB]);
     }else if(k==='bull'){
       it=[['Bull-Quote',pc(r.hits,r.att)],['Bull (25)',fmt(r.b25||0)],['Bullseye (50)',fmt(r.b50||0)],['Bullseye-Quote',pc(r.b50||0,r.att)],['Beste Aufnahme',r.bestV||'–'],['Darts',fmt(r.att)]];
+    }else if(k==='xlim'){
+      it=[['Aufgabe',(r.start||'–')+' in '+(r.lim||'–')+' Darts'],['Legs geschafft',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)],['Bestes Leg',r.best?r.best+' Darts':'–'],['Ø 3 Darts',r.darts?fmtAvg(r.pts/r.darts*3):'–'],['Darts',fmt(r.darts||0)]];
     }else if(k==='k170'){
       it=[['Ergebnis',r.won?'Gewonnen':r.early?'Abgebrochen':'Verloren'],['Du : Wixxer',r.me+' : '+r.wx],['Stufen geschafft',r.me+' von 3'],['Versuche',fmt(r.att)],['Darts',fmt(r.darts||0)]];
     }else if(k==='k121'){
@@ -4006,7 +4065,7 @@ function botVisit(rest,DO,A){
     return '<button type="button" class="pc-g'+(best?' best':'')+'" data-pcg="'+esc(id)+'"><div class="row">'+(best?'<span class="res">★</span>':pcResOf(x))+
       '<span class="t"><span>'+esc(pcTitleOf(x))+'</span><small>'+esc(pcSubOf(x))+'</small></span><span class="v">'+pcValOf(x)+'</span></div>'+(pcOpenId===id+(best?'*':'')?pcDetail(x):'')+'</button>';
   }
-  var PC_MODES=[['x01','X01'],['cricket','Cricket'],['shanghai','Shanghai'],['killer','Killer'],['atc','Around the Clock'],['halve','Halve-It'],['bobs',"Bob's 27"],['k121','121 Checkout'],['k170','170'],['dbl','Doppel'],['bull','Bull'],['score','99 Darts'],['ch','Challenge']];
+  var PC_MODES=[['x01','X01'],['cricket','Cricket'],['shanghai','Shanghai'],['killer','Killer'],['atc','Around the Clock'],['halve','Halve-It'],['bobs',"Bob's 27"],['k121','121 Checkout'],['k170','170'],['xlim','X01 Limit'],['dbl','Doppel'],['bull','Bull'],['score','99 Darts'],['ch','Challenge']];
   function pcModeRecs(k,all){
     return all.filter(function(x){
       var r=x.r;
@@ -4025,14 +4084,15 @@ function botVisit(rest,DO,A){
     if(k==='killer')return r.legs?r.legsW/r.legs*100:null;
     if(k==='k121')return r.best||null;
     if(k==='k170')return r.me!=null?r.me:null;
+    if(k==='xlim')return r.att?r.hits/r.att*100:null;
     if(k==='dbl'||k==='bull')return r.att?r.hits/r.att*100:null;
     if(k==='score')return r.att?r.pts/r.att:null;
     if(k==='ch')return r.tasksTotal?r.tasksDone/r.tasksTotal*100:null;
     return null;
   }
   var PC_MLAB={dbl:['Ø Quote','Beste Quote'],bull:['Ø Bull-Quote','Beste Quote'],x01:['Ø 3 Darts','Bestes Ø'],cricket:['Ø MPR','Beste MPR'],halve:['Ø Punkte','Rekord'],bobs:['Ø Punkte','Rekord'],shanghai:['Ø Punkte','Rekord'],
-    atc:['Trefferquote','Beste Quote'],killer:['Legs gewonnen','Beste'],k121:['Ø Höchster','Höchster'],k170:['Ø Stufen','Am weitesten'],score:['Ø 3 Darts','Bestes Ø'],ch:['Ø geschafft','Beste']};
-  function pcModeFmt(k,v){if(v==null)return '–';if(k==='atc'||k==='killer'||k==='ch'||k==='dbl'||k==='bull')return pf.format(v)+' %';if(k==='k170')return pf.format(v)+' von 3';if(k==='x01'||k==='score')return fmtAvg(v);if(k==='cricket')return af.format(v);return fmt(Math.round(v));}
+    atc:['Trefferquote','Beste Quote'],killer:['Legs gewonnen','Beste'],k121:['Ø Höchster','Höchster'],k170:['Ø Stufen','Am weitesten'],xlim:['Ø Quote','Beste Quote'],score:['Ø 3 Darts','Bestes Ø'],ch:['Ø geschafft','Beste']};
+  function pcModeFmt(k,v){if(v==null)return '–';if(k==='atc'||k==='killer'||k==='ch'||k==='dbl'||k==='bull'||k==='xlim')return pf.format(v)+' %';if(k==='k170')return pf.format(v)+' von 3';if(k==='x01'||k==='score')return fmtAvg(v);if(k==='cricket')return af.format(v);return fmt(Math.round(v));}
   function pcH2H(all){
     var map={}, order=[];
     all.forEach(function(x){
@@ -4277,7 +4337,7 @@ function botVisit(rest,DO,A){
   }
   $('setupWho').addEventListener('click',function(e){var b=e.target.closest('button[data-sw]');if(!b)return;if(b.dataset.sw!==players.active)switchPlayer(b.dataset.sw,true);renderSetupWho();});
 
-  var MODE_NAMES={x01:'X01',bobs:"Bob's 27",atc:'Around the Clock',k121:'121 Checkout',k170:'170',bull:'Bull',halve:'Halve-It',score:'99 Darts',ch:'Challenge',cricket:'Cricket',shanghai:'Shanghai',killer:'Killer'};
+  var MODE_NAMES={x01:'X01',bobs:"Bob's 27",atc:'Around the Clock',k121:'121 Checkout',k170:'170',xlim:'X01 Limit',bull:'Bull',halve:'Halve-It',score:'99 Darts',ch:'Challenge',cricket:'Cricket',shanghai:'Shanghai',killer:'Killer'};
   var MS_GAMES={x01:1,cricket:1,atc:1,halve:1,bobs:1,shanghai:1,killer:1};
   /* Einstellungen nur für einen Modus, ohne Auswahl anderer Spiele */
   function openSetupFor(k){
@@ -4407,7 +4467,7 @@ function botVisit(rest,DO,A){
   }
   function dartsOf(rec){
     if(rec.kind==='k121')return rec.darts!=null?rec.darts:rec.att*9;
-    if(rec.kind==='k170')return rec.darts||0;
+    if(rec.kind==='k170'||rec.kind==='xlim')return rec.darts||0;
     if(rec.kind==='halve'||rec.kind==='score')return rec.att*3;
     return rec.att||0;
   }
@@ -5728,6 +5788,34 @@ function botVisit(rest,DO,A){
 'Ø {0} Darts':['Ø {0} fléchettes','{0}-dart avg','Ø {0} Darts'],
 'Ø / Dart':['Ø / fléchette','Avg / dart','Ø / Dart'],
 'Erwartet':['Prévu','Expected','Erwaart'],
+'z. B. {0} in höchstens {1} Darts':['p. ex. {0} en {1} fléchettes max.','e.g. {0} in at most {1} darts','z. B. {0} an héchstens {1} Darts'],
+'Start':['Départ','Start','Start'],
+'Höchstens Darts':['Fléchettes max.','Max. darts','Héchstens Darts'],
+'Mindestens {0} Darts.':['Au moins {0} fléchettes.','At least {0} darts.','Mindestens {0} Darts.'],
+'Weniger Darts':['Moins de fléchettes','Fewer darts','Manner Darts'],
+'Mehr Darts':['Plus de fléchettes','More darts','Méi Darts'],
+'Wähl die Startzahl und wie viele Darts du höchstens brauchen darfst (Double-Out). Trag pro Aufnahme die Punkte ein. Checkst du innerhalb des Limits, ist das Leg geschafft, sonst nicht. Danach beginnt sofort das nächste Leg, so lange du willst.':['Choisis le nombre de départ et le maximum de fléchettes (double-out). Note les points par volée. Si tu finis dans la limite, le leg est réussi, sinon non. Le leg suivant commence tout de suite, aussi longtemps que tu veux.','Pick the start and the most darts you may use (double-out). Enter the points for each visit. Check out within the limit and the leg counts as done, otherwise not. The next leg starts right away, as long as you like.','Wiel d\'Startzuel a wéi vill Darts s du héchstens brauche dierfs (Double-Out). Dréi pro Opnam d\'Punkten an. Checks du am Limit, ass d\'Leg gepackt, soss net. Duerno fänkt direkt dat nächst Leg un, sou laang s du wëlls.'],
+'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
+'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
+'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'{0} in {1} Darts':['{0} en {1} fléchettes','{0} in {1} darts','{0} an {1} Darts'],
+'{0}/{1} Legs':['{0}/{1} legs','{0}/{1} legs','{0}/{1} Legs'],
+'bestes {0} D.':['meilleur {0} fl.','best {0} d.','bescht {0} D.'],
+'Leg {0} · noch {1} Dart':['Leg {0} · encore {1} fléchette','Leg {0} · {1} dart left','Leg {0} · nach {1} Dart'],
+'Mit {0} Dart nicht möglich':['Impossible avec {0} fléchette','Not possible with {0} dart','Mat {0} Dart net méiglech'],
+'Mit {0} Dart kein Checkout möglich':['Pas de finish possible avec {0} fléchette','No checkout possible with {0} dart','Mat {0} Dart keen Checkout méiglech'],
+'Mit wie vielen Darts in dieser Aufnahme?':['Avec combien de fléchettes dans cette volée ?','How many darts in this visit?','Mat wéi vill Darts an dëser Opnam?'],
+'Letztes Leg geschafft in {0} Darts':['Dernier leg réussi en {0} fléchettes','Last leg done in {0} darts','Lescht Leg gepackt an {0} Darts'],
+'Letztes Leg nicht geschafft, Rest {0}':['Dernier leg raté, reste {0}','Last leg missed, {0} left','Lescht Leg net gepackt, Rescht {0}'],
+'Geschafft':['Réussi','Done','Gepackt'],
+'Bestes Leg':['Meilleur leg','Best leg','Bescht Leg'],
+'Mit {0} Darts nicht möglich':['Impossible avec {0} fléchettes','Not possible with {0} darts','Mat {0} Darts net méiglech'],
+'Mit {0} Darts kein Checkout möglich':['Pas de finish possible avec {0} fléchettes','No checkout possible with {0} darts','Mat {0} Darts keen Checkout méiglech'],
+'{0} in höchstens {1} Darts: {2} von {3} Legs geschafft, bestes Leg {4} Darts.':['{0} en {1} fléchettes max. : {2} legs réussis sur {3}, meilleur leg {4} fléchettes.','{0} in at most {1} darts: {2} of {3} legs done, best leg {4} darts.','{0} an héchstens {1} Darts: {2} vu {3} Legs gepackt, bescht Leg {4} Darts.'],
+'{0} in höchstens {1} Darts: {2} von {3} Legs geschafft.':['{0} en {1} fléchettes max. : {2} legs réussis sur {3}.','{0} in at most {1} darts: {2} of {3} legs done.','{0} an héchstens {1} Darts: {2} vu {3} Legs gepackt.'],
+'Geschaffte Legs pro Session':['Legs réussis par session','Legs done per session','Gepackte Legs pro Sessioun'],
+'Legs geschafft':['Legs réussis','Legs done','Legs gepackt'],
+'Aufgabe':['Tâche','Task','Aufgab'],
 'Bei einem Fehlversuch':['En cas d\'échec','After a miss','Bei engem Feelversuch'],
 'Zurückfallen':['Retomber','Drop back','Zréckfalen'],
 'Auf der Zahl bleiben':['Rester sur le nombre','Stay on the number','Op der Zuel bleiwen'],
@@ -6534,7 +6622,7 @@ function botVisit(rest,DO,A){
     if(tr){
       $('chFields').hidden=draft.mode!=='ch';
       $('atcFields').hidden=draft.mode!=='atc';
-      $('xFields').hidden=draft.mode!=='score'&&draft.mode!=='cricket'&&draft.mode!=='k121';
+      $('xFields').hidden=draft.mode!=='score'&&draft.mode!=='cricket'&&draft.mode!=='k121'&&draft.mode!=='xlim';
       $('crAvgRow').hidden=!(draft.mode==='cricket'&&draft.cr.mode==='bot');
       if(draft.mode==='cricket'){$('xPick').className='pick';
         $('trainRules').textContent='Ziele sind 20 bis 15 und Bull. Jedes Feld ist mit 3 Marks zu (Single 1, Double 2, Triple 3). Solo zählst du deine Marks pro Runde (MPR). Gegen den Bot punktest du auf Feldern, die du zu hast und er noch nicht. Wer zuerst alles zu hat und nicht hinten liegt, gewinnt.';
@@ -6545,6 +6633,12 @@ function botVisit(rest,DO,A){
         $('trainRules').textContent='Du hast 9 Darts, um 121 auszuchecken (Double-Out). Schaffst du es, geht es mit der nächsten Zahl weiter. '+(draft.k121f==='stay'?'Schaffst du es nicht, bleibst du auf der Zahl und versuchst sie nochmal.':'Schaffst du es nicht, fällst du zurück auf 121. Checkst du mit 3 Darts, ist die nächste Zahl fest: Ab dann fällst du nur noch auf diese Zahl zurück.')+' Nach jedem Versuch tippst du an, mit wie vielen Darts (3 bis 9) du gecheckt hast. Es geht so lange, bis du aufhörst.';
         $('xLabel').textContent='Bei einem Fehlversuch';$('crAvgRow').hidden=true;$('xPick').className='pick';
         $('xPick').innerHTML=[['fall','Zurückfallen'],['stay','Auf der Zahl bleiben']].map(function(o){return '<button type="button" data-x="'+o[0]+'" aria-pressed="'+(o[0]===draft.k121f)+'">'+o[1]+'</button>';}).join('');
+      }else if(draft.mode==='xlim'){
+        $('trainRules').textContent='Wähl die Startzahl und wie viele Darts du höchstens brauchen darfst (Double-Out). Trag pro Aufnahme die Punkte ein. Checkst du innerhalb des Limits, ist das Leg geschafft, sonst nicht. Danach beginnt sofort das nächste Leg, so lange du willst.';
+        $('xLabel').textContent='Start';$('crAvgRow').hidden=true;$('xPick').className='';
+        $('xPick').innerHTML='<div class="pick" style="margin:0">'+XL_STARTS.map(function(n){return '<button type="button" data-x="s'+n+'" aria-pressed="'+(n===draft.xl.start)+'">'+n+'</button>';}).join('')+'</div>'+
+          '<span class="field-label" style="margin-top:12px">Höchstens Darts</span><div class="ms-ctl xl-ctl"><button type="button" data-x="m" aria-label="Weniger Darts">−</button><b>'+draft.xl.lim+'</b><button type="button" data-x="p" aria-label="Mehr Darts">+</button></div>'+
+          '<p class="hint" style="margin:6px 0 10px">Mindestens '+XL_MIN[draft.xl.start]+' Darts.</p>';
       }else if(draft.mode==='k170'){
         $('trainRules').textContent='Du checkst immer 170 (Double-Out). Zuerst hast du 12 Darts, dann 9, dann 6. Schaffst du es, bekommst du einen Punkt und gehst eine Stufe weiter, auch wenn du weniger Darts gebraucht hast. Schaffst du es nicht, bekommt der Wixxer einen Punkt und du bleibst auf der Stufe. Checkst du mit höchstens 6 Darts, hast du gewonnen. Hat der Wixxer 4 Punkte, hast du verloren.';
       }else if(draft.mode==='bull'){
@@ -6616,7 +6710,7 @@ function botVisit(rest,DO,A){
   }
   function openSetup(){
     fromHome=false;
-    draft={mode:state.mode,start:state.start,target:state.target,doubleOut:state.doubleOut,chId:hist.lastChId,atc:hist.lastAtc||'any',x121:hist.last121||10,k121f:hist.last121f||'fall',xScore:hist.lastScore||'T20',cr:{mode:(hist.lastCr&&hist.lastCr.mode)||'solo',avg:(hist.lastCr&&hist.lastCr.avg)||hist.lastBotAvg||50},bot:state.bot?{auto:state.bot.auto,avg:state.bot.avg}:null};
+    draft={mode:state.mode,start:state.start,target:state.target,doubleOut:state.doubleOut,chId:hist.lastChId,atc:hist.lastAtc||'any',x121:hist.last121||10,xl:hist.lastXl||{start:501,lim:18},k121f:hist.last121f||'fall',xScore:hist.lastScore||'T20',cr:{mode:(hist.lastCr&&hist.lastCr.mode)||'solo',avg:(hist.lastCr&&hist.lastCr.avg)||hist.lastBotAvg||50},bot:state.bot?{auto:state.bot.auto,avg:state.bot.avg}:null};
     $('replaceHint').hidden=!(state.visits.length&&!isDone(totals()));
     $('nameList').innerHTML=allNames().map(function(n){return '<option value="'+esc(n)+'"></option>';}).join('');
     $('setupName').value='';
@@ -6641,7 +6735,7 @@ function botVisit(rest,DO,A){
         draft.cr.avg=ca;
       }
       $('home').hidden=true;fromHome=false;
-      startRun(draft.mode,draft.mode==='cricket'?{mode:draft.cr.mode,avg:draft.cr.avg}:draft.mode==='atc'?draft.atc:draft.mode==='k121'?draft.k121f:draft.mode==='score'?draft.xScore:draft.chId);
+      startRun(draft.mode,draft.mode==='cricket'?{mode:draft.cr.mode,avg:draft.cr.avg}:draft.mode==='atc'?draft.atc:draft.mode==='k121'?draft.k121f:draft.mode==='xlim'?draft.xl:draft.mode==='score'?draft.xScore:draft.chId);
       return;
     }
     setupValueToDraft();
@@ -6767,6 +6861,11 @@ function botVisit(rest,DO,A){
   $('xPick').addEventListener('click',function(e){
     if(draft.mode==='score'){var sb=e.target.closest('[data-sf]');if(sb)sfSet(sb.dataset.sf);return;}
     var b=e.target.closest('button');if(!b)return;
+    if(draft.mode==='xlim'){var xv=b.dataset.x,xs=draft.xl.start;
+      if(xv[0]==='s'){xs=+xv.slice(1);draft.xl={start:xs,lim:XL_DEF[xs]};}
+      else if(xv==='m')draft.xl={start:xs,lim:Math.max(XL_MIN[xs],draft.xl.lim-1)};
+      else if(xv==='p')draft.xl={start:xs,lim:Math.min(99,draft.xl.lim+1)};
+      buildSetup();return;}
     if(draft.mode==='k121')draft.k121f=b.dataset.x;
     else if(draft.mode==='cricket'){var ca=parseInt($('crAvg').value.replace(/\D/g,''),10);if(!isNaN(ca))draft.cr.avg=ca;draft.cr.mode=b.dataset.x;}
     else draft.xScore=b.dataset.x;
