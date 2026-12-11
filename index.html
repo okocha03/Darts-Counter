@@ -463,6 +463,26 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .bm .w{font-weight:700}.bm .w b{color:var(--amber)}
 .bm.next{border-color:var(--amber)}
 .bm.tbd{opacity:.5}
+.bm.me span{color:var(--amber);font-weight:700}
+.cup-it{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.cup-it .tr{font-size:26px;width:34px;text-align:center;flex:none}
+.cup-it b{display:block;font-size:15px}.cup-it small{display:block;font-size:12.5px;color:var(--mute)}
+.cup-it .go{margin-left:auto;color:var(--amber);font-size:13px;font-weight:700;text-align:right;white-space:nowrap}
+.cup-it:disabled{opacity:.45}
+.cup-it.won{border-color:var(--amber)}
+.pl-wk{display:flex;gap:6px;justify-content:space-between}
+.pl-wk span{flex:1;text-align:center;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pl-wk i{width:26px;height:26px;border-radius:50%;background:var(--key);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;color:var(--ink)}
+.pl-wk span.on i{background:var(--amber);color:#1b1b1b}.pl-wk span.td i{outline:2px solid var(--amber)}
+.pl-st{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.pl-st .no{width:30px;height:30px;border-radius:50%;background:var(--key);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;flex:none}
+.pl-st.ok .no{background:var(--amber);color:#1b1b1b}
+.pl-st b{display:block;font-size:15px}.pl-st small{display:block;font-size:12.5px;color:var(--mute)}
+.pl-st .go{margin-left:auto;color:var(--amber);font-size:13px;font-weight:700;white-space:nowrap}
+.pl-st.ok b{text-decoration:line-through;text-decoration-color:var(--mute)}
+.pl-why{background:var(--panel);border-left:3px solid var(--amber);border-radius:8px;padding:8px 12px;font-size:13.5px;color:var(--mute)}
+.cup-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cup-row span{background:var(--key);border-radius:999px;padding:4px 10px;font-size:13px}
 .ev-tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .ev-tbl th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:right;padding:4px 3px}
 .ev-tbl th:nth-child(2),.ev-tbl td:nth-child(2){text-align:left}
@@ -953,6 +973,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       <div class="t-grid">
         <button class="mtile" type="button" data-hk="atc"><span class="nm">Around the Clock</span><span class="who">1–4 · Bot</span></button>
         <button class="mtile" type="button" data-hk="bobs"><span class="nm">Bob's 27</span><span class="who">1–4 · Bot</span></button>
+        <button class="mtile" type="button" data-hk="cup"><span class="nm">Bot-Cup</span><span class="who">Du und 7 Bots · 6 Pokale</span></button>
         <button class="mtile" type="button" data-hk="cricket"><span class="nm">Cricket</span><span class="who">1–4 · Bot</span></button>
         <button class="mtile" type="button" data-hk="halve"><span class="nm">Halve-It</span><span class="who">1–4 · Bot</span></button>
         <button class="mtile" type="button" data-hk="killer"><span class="nm">Killer</span><span class="who">2–6 Spieler</span></button>
@@ -962,6 +983,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       </div>
       <div class="t-sec">Training</div>
       <div class="t-train">
+        <button class="mtile" type="button" data-hk="plan"><span class="nm">Training heute</span><span class="who" id="planSub">Plan aus deinen Schwächen</span></button>
         <button class="mtile" type="button" data-hk="k121"><span class="nm">121 Checkout</span><span class="who">Checkout üben</span></button>
         <button class="mtile" type="button" data-hk="xlim"><span class="nm">X01 Limit</span><span class="who">z. B. 501 in höchstens 18 Darts</span></button>
         <button class="mtile" type="button" data-hk="rco"><span class="nm">Zufalls-Checkout</span><span class="who">Zufällige Zahl in 3, 6 oder 9 Darts checken</span></button>
@@ -3671,6 +3693,7 @@ function botVisit(rest,DO,A){
   }
   function renderHome(){
     var pl=activePlayer();
+    planSub();
     try{var hs=streakOf(hist);$('homeStreak').hidden=hs.cur<1;$('homeStreakN').textContent=hs.cur;$('homeStreak').classList.toggle('dim',!hs.today);}catch(e){}
     $('homePName').textContent=pl.name;
     $('homeAv').textContent=(pl.name.trim().charAt(0)||'?').toUpperCase();
@@ -3704,7 +3727,7 @@ function botVisit(rest,DO,A){
     if(k==='hist'){hideHome();openHistory();fromHome=true;return;}
     if(MS_GAMES[k]){openMatchSetup(k);return;}
     if(k==='dbl'){dbOpen();return;}
-    if(k==='ko'||k==='league'){evOpenList(k);return;}
+    if(k==='ko'||k==='league'||k==='cup'||k==='plan'){evOpenList(k);return;}
     /* Startseite bleibt im Hintergrund sichtbar, Zurück führt wieder dorthin */
     openSetupFor(k);fromHome=true;
   }
@@ -3820,14 +3843,14 @@ function botVisit(rest,DO,A){
   $('dbBack').addEventListener('click',function(){if(DB&&DB.done)DB=null;dbSave();dbClose();});
 
   /* ===== Turnier (K.-o.) und Liga (Solo oder Mannschaft) ===== */
-  var EVKEY='darts-events-v1', EVS=[], evSt={view:'list',type:'ko',id:null,day:null}, evDraft=null;
-  function evLoad(){try{var o=JSON.parse(localStorage.getItem(EVKEY)||'null');if(o&&Array.isArray(o.list))EVS=o.list.filter(function(e){return e&&e.id&&(e.type==='ko'||e.type==='league');});}catch(e){}}
-  function evSave(){try{localStorage.setItem(EVKEY,JSON.stringify({list:EVS}));}catch(e){}bkSchedule();}
+  var EVKEY='darts-events-v1', EVS=[], CUPS={}, evSt={view:'list',type:'ko',id:null,day:null}, evDraft=null;
+  function evLoad(){try{var o=JSON.parse(localStorage.getItem(EVKEY)||'null');if(o&&Array.isArray(o.list))EVS=o.list.filter(function(e){return e&&e.id&&(e.type==='ko'||e.type==='league');});if(o&&o.cups&&typeof o.cups==='object')CUPS=o.cups;}catch(e){}}
+  function evSave(){try{localStorage.setItem(EVKEY,JSON.stringify({list:EVS,cups:CUPS}));}catch(e){}bkSchedule();}
   function evGet(id){for(var i=0;i<EVS.length;i++)if(EVS[i].id===id)return EVS[i];return null;}
   evLoad();
   function evShow(){$('home').hidden=true;$('evView').hidden=false;$('evView').scrollTop=0;evRender();}
   function evOpenList(type){evSt={view:'list',type:type,id:null,day:null};evShow();}
-  function evOpen(id){var e=evGet(id);if(!e){showHome();return;}evSt={view:'ev',type:e.type,id:id,day:evSt.id===id?evSt.day:null};evShow();}
+  function evOpen(id){var e=evGet(id);if(!e){showHome();return;}evSt={view:'ev',type:e.cup?'cup':e.type,id:id,day:evSt.id===id?evSt.day:null};evShow();}
   function evPName(P){return P?P.name:'Freilos';}
   function evRoundName(n,r){var left=n-r;return left===1?'Finale':left===2?'Halbfinale':left===3?'Viertelfinale':left===4?'Achtelfinale':'Runde '+(r+1);}
   function evShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -3841,12 +3864,133 @@ function botVisit(rest,DO,A){
   function koAdvance(e){
     for(;;){
       var last=e.rounds[e.rounds.length-1];
+      if(e.cup)last.forEach(function(m){if(m.w==null&&m.a!=null&&m.b!=null&&e.ps[m.a].bot&&e.ps[m.b].bot)cupSim(e,m);});
       if(last.some(function(m){return m.w==null;}))return;
       if(last.length===1){var f=last[0];e.champ=f.w===0?f.a:f.b;e.done=true;return;}
       var nx=[];for(var i=0;i<last.length;i+=2){var A=last[i],B=last[i+1];nx.push({a:A.w===0?A.a:A.b,b:B.w===0?B.a:B.b,w:null,la:0,lb:0});}
       e.rounds.push(nx);
     }
   }
+  /* ===== Bot-Cup: du und 7 Bots, K.-o., Bot gegen Bot wird simuliert ===== */
+  var CUP_DEF=[{n:'Kneipen-Cup',lo:35,hi:45,l:2},{n:'Vereins-Cup',lo:45,hi:55,l:2},{n:'Liga-Cup',lo:55,hi:65,l:2},{n:'Landes-Cup',lo:65,hi:75,l:3},{n:'Euro-Cup',lo:75,hi:90,l:3},{n:'WM',lo:90,hi:105,l:3}];
+  var CUP_NAMES=['Luca','Noah','Elias','Jonas','Mia','Lea','Tim','Finn','Nico','Sven','Marco','Lena','Jan','Paul','Tom','Rico','Lars','Nina','Sara','Dario','Yann','Joel','Alex','Robin'];
+  function cupOf(pid){var c=CUPS[pid];if(!c||!Array.isArray(c.won))c=CUPS[pid]={won:[0,0,0,0,0,0],best:[]};return c;}
+  function cupOpen(pid,k){return k===0||cupOf(pid).won[k-1]>0;}
+  function cupRun(pid){for(var i=EVS.length-1;i>=0;i--){var e=EVS[i];if(e.cup&&e.cup.pid===pid&&!e.done)return e;}return null;}
+  function cupSim(e,m){
+    var A=e.ps[m.a].bot,B=e.ps[m.b].bot,p=1/(1+Math.exp(-(A-B)/9)),la=0,lb=0,L=e.cfg.legsTo;
+    while(la<L&&lb<L){if(Math.random()<p)la++;else lb++;}
+    m.la=la;m.lb=lb;m.w=la>lb?0:1;m.sim=1;
+  }
+  function cupStart(pid,k){
+    var D=CUP_DEF[k], pl=null;players.list.forEach(function(x){if(x.id===pid)pl=x;});if(!pl)return;
+    var nm=evShuffle(CUP_NAMES).slice(0,7), ps=[{pid:pid,name:pl.name}];
+    nm.forEach(function(n,i){var a=Math.round(D.lo+(D.hi-D.lo)*(i+Math.random())/7);ps.push({pid:null,name:n+' · Ø '+a,bot:a});});
+    var e={id:newId(),type:'ko',name:D.n,at:Date.now(),cfg:{start:501,DO:true,legsTo:D.l},cup:{k:k,pid:pid},ps:ps};
+    koBuild(e);EVS.push(e);evSave();evSt={view:'ev',type:'cup',id:e.id,day:null};evRender();$('evView').scrollTop=0;
+  }
+  function cupResult(e){
+    if(!e.done||e.cup.rec)return;
+    e.cup.rec=1;var c=cupOf(e.cup.pid), out=null;
+    if(e.champ===0){c.won[e.cup.k]++;out='Sieg';}
+    else for(var r=0;r<e.rounds.length;r++)e.rounds[r].forEach(function(m){if((m.a===0&&m.w===1)||(m.b===0&&m.w===0))out=evRoundName(e.nR,r);});
+    e.cup.out=out;
+    var b=c.best[e.cup.k]||0, lv=e.champ===0?9:out==='Finale'?3:out==='Halbfinale'?2:1;if(lv>b)c.best[e.cup.k]=lv;
+  }
+  function cupStage(v){return v===9?'Pokal':v===3?'Finale':v===2?'Halbfinale':v===1?'Viertelfinale':'';}
+  function cupRenderList(){
+    var pid=evSt.cpid&&players.list.some(function(x){return x.id===evSt.cpid;})?evSt.cpid:players.active;evSt.cpid=pid;
+    var h='', c=cupOf(pid), run=cupRun(pid);
+    $('evKick').textContent='Gegen Bots';$('evTitle').textContent='Bot-Cup';
+    if(players.list.length>1)h+='<section class="ms-card"><span class="field-label">Spieler</span><div class="pick" style="margin:0">'+players.list.map(function(pl){return '<button type="button" data-cupp="'+pl.id+'" aria-pressed="'+(pl.id===pid)+'">'+esc(pl.name)+'</button>';}).join('')+'</div></section>';
+    if(run)h+='<button class="btn primary ms-go" type="button" data-evo="'+run.id+'">Weiter: '+esc(run.name)+'</button>';
+    h+='<div class="ev-list">'+CUP_DEF.map(function(D,k){
+      var op=cupOpen(pid,k), w=c.won[k], b=c.best[k]||0;
+      var sub='Bots Ø '+D.lo+'–'+D.hi+' · 501 · Best of '+(D.l*2-1)+(w?' · gewonnen: '+w+'×':b?' · bisher: '+cupStage(b):'');
+      return '<button type="button" class="cup-it'+(w?' won':'')+'" data-cupgo="'+k+'"'+(op&&!run?'':' disabled')+'><span class="tr" aria-hidden="true">'+(w?'🏆':op?'🎯':'🔒')+'</span><span><b>'+esc(D.n)+'</b><small>'+esc(sub)+'</small></span><span class="go">'+(op?(run?'':'Starten ›'):'')+'</span></button>';
+    }).join('')+'</div>';
+    h+='<p class="hint" style="margin:0">'+(run?'Spiel zuerst den laufenden Cup fertig oder gib ihn auf.':'Du spielst gegen 7 Bots im K.-o.-Modus. Gewinnst du einen Cup, wird der nächste frei. Spiele zwischen zwei Bots rechnet die App automatisch aus.')+'</p>';
+    return h;
+  }
+  function cupTrophies(pid){
+    var c=CUPS[pid];if(!c)return '';
+    var L=CUP_DEF.map(function(D,k){return c.won[k]?'<span>🏆 '+esc(D.n)+(c.won[k]>1?' ×'+c.won[k]:'')+'</span>':'';}).join('');
+    return L?'<div class="pc-sec">Pokale</div><div class="cup-row">'+L+'</div>':'';
+  }
+  /* ===== Tagesplan: Aufwärmen, Schwächen, Druck; Wochentest Bob's 27 ===== */
+  var PLKEY='darts-plan-v1';
+  function plLoad(){try{var o=JSON.parse(localStorage.getItem(PLKEY+sfx(players.active))||'null');if(o&&typeof o==='object')return o;}catch(e){}return {days:{}};}
+  function plSave(o){try{localStorage.setItem(PLKEY+sfx(players.active),JSON.stringify(o));}catch(e){}bkSchedule();}
+  function plWeekStart(t){var d=new Date(t||Date.now());d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
+  function plData(){
+    var from=Date.now()-14*864e5, dh=0,da=0, cob=[[0,0],[0,0],[0,0],[0,0]], p=0,d=0,f100=0,vis=0, played=0;
+    hist.games.forEach(function(g){if(g.startedAt<from)return;played++;
+      if(g.dblAtt){dh+=g.dblHit||0;da+=g.dblAtt;}
+      if(g.cob)g.cob.forEach(function(x,i){if(x&&cob[i]){cob[i][0]+=x[0];cob[i][1]+=x[1];}});
+      if((!g.game||g.game==='x01')&&g.darts){p+=g.pts;d+=g.darts;if(g.freq){Object.keys(g.freq).forEach(function(k){var n=g.freq[k];vis+=n;if(+k>=100)f100+=n;});}}
+    });
+    hist.training.forEach(function(r){if(r.startedAt<from)return;played++;if(r.dblAtt){dh+=r.dblHit||0;da+=r.dblAtt;}});
+    return {dq:da>=15?dh/da:null,da:da,co:cob[1][1]+cob[2][1]>=6?(cob[1][0]+cob[2][0])/(cob[1][1]+cob[2][1]):null,avg:d>=60?p/d*3:null,t100:vis>=20?f100/vis:null,n:played};
+  }
+  function plBuild(){
+    var D=plData(), st=[], why=[], tg=hist.targetAvg;
+    st.push({k:'atc',t:'Aufwärmen',s:'Around the Clock · etwa 5 Min.',atc:'any'});
+    var dblWeak=D.dq==null||D.dq<0.30, coWeak=D.co!=null&&D.co<0.25, scWeak=(D.avg!=null&&tg!=null&&D.avg<tg)||(D.t100!=null&&D.t100<0.15);
+    if(D.dq!=null)why.push('Doppelquote 14 Tage '+fmtPct(D.dq*100)+(dblWeak?' (Ziel 30 %)':''));
+    if(D.co!=null)why.push('Checkout 41–120: '+fmtPct(D.co*100));
+    if(D.avg!=null)why.push('Ø '+fmtAvg(D.avg)+(tg!=null?' (Ziel '+fmtAvg(tg)+')':''));
+    var main=[];
+    if(dblWeak)main.push({k:'dbl',t:'Doppel',s:'',w:dbWeak(3)});
+    if(coWeak)main.push({k:'c40',t:'Catch 40',s:'61 bis 100 in höchstens 6 Darts'});
+    if(scWeak)main.push(new Date().getDay()%2?{k:'ton',t:'Ton Machine',s:'10 Aufnahmen, so viele 100+ wie möglich'}:{k:'score',t:'99 Darts',s:'Auf die T20, jedes Feld zählt',sc:'T20'});
+    var fill=[{k:'rco',t:'Zufalls-Checkout',s:'41–80 in 6 Darts',rco:{r:1,lim:6,weak:true}},{k:'dbl',t:'Doppel',s:'',w:dbWeak(3)},{k:'ton',t:'Ton Machine',s:'10 Aufnahmen, so viele 100+ wie möglich'},{k:'c40',t:'Catch 40',s:'61 bis 100 in höchstens 6 Darts'}];
+    for(var i=0;main.length<2&&i<fill.length;i++)if(!main.some(function(m){return m.k===fill[i].k;}))main.push(fill[i]);
+    main.slice(0,2).forEach(function(m){if(m.k==='dbl')m.s=m.w.join(' · ')+' · je 9 Darts';st.push(m);});
+    st.push(coWeak||dblWeak?{k:'xlim',t:'Unter Druck',s:'X01 Limit: 170 in 9 Darts',xl:{start:170,lim:9}}:{k:'xlim',t:'Unter Druck',s:'X01 Limit: 501 in 21 Darts',xl:{start:501,lim:21}});
+    var ws=plWeekStart(), test=hist.training.some(function(r){return r.kind==='bobs'&&r.startedAt>=ws;})||hist.games.some(function(g){return g.game==='bobs'&&g.startedAt>=ws;});
+    if(!test)st.push({k:'bobs',t:'Wochentest',s:"Bob's 27, einmal pro Woche"});
+    if(!why.length)why.push('Noch wenig Daten aus den letzten 14 Tagen, darum ein ausgewogener Plan. Er passt sich an, sobald du mehr spielst.');
+    return {day:dayKey(),at:Date.now(),steps:st,why:why};
+  }
+  function plToday(){var o=plLoad();if(!o.plan||o.plan.day!==dayKey()){o.plan=plBuild();plSave(o);}return o;}
+  function plDone(stp,at){
+    return hist.training.some(function(r){return r.kind===stp.k&&r.startedAt>=at;})||hist.games.some(function(g){return g.game===stp.k&&g.startedAt>=at;});
+  }
+  function plCheck(){
+    var o=plToday(), P=o.plan, n=P.steps.filter(function(x){return plDone(x,P.at);}).length;
+    if(n===P.steps.length&&!o.days[P.day]){o.days[P.day]=1;plSave(o);}
+    return {o:o,n:n,all:P.steps.length};
+  }
+  function plBobs(){
+    var ws=plWeekStart(), L=[];
+    hist.training.forEach(function(r){if(r.kind==='bobs'&&r.done!==false&&typeof r.score==='number')L.push({t:r.startedAt,v:r.score});});
+    var wk=function(a){var b=L.filter(function(x){return x.t>=a&&x.t<a+7*864e5;});return b.length?Math.max.apply(null,b.map(function(x){return x.v;})):null;};
+    return {a:wk(ws),b:wk(ws-7*864e5),c:wk(ws-14*864e5)};
+  }
+  function planRender(){
+    var c=plCheck(), o=c.o, P=o.plan, h='', DN=['Mo','Di','Mi','Do','Fr','Sa','So'], ws=plWeekStart();
+    $('evKick').textContent='Training';$('evTitle').textContent='Heute';
+    h+='<section class="ms-card"><span class="field-label">Diese Woche</span><div class="pl-wk">'+DN.map(function(n,i){var k=dayKey(ws+i*864e5+43200000);return '<span class="'+(o.days[k]?'on':k===P.day?'td':'')+'"><i>'+(o.days[k]?'✓':'')+'</i>'+n+'</span>';}).join('')+'</div></section>';
+    h+='<div class="ev-list">'+P.steps.map(function(x,i){var ok=plDone(x,P.at);return '<button type="button" class="pl-st'+(ok?' ok':'')+'" data-pls="'+i+'"><span class="no">'+(ok?'✓':i+1)+'</span><span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></span><span class="go">'+(ok?'nochmal':'Start ›')+'</span></button>';}).join('')+'</div>';
+    h+='<p class="hint" style="margin:0">'+c.n+' von '+c.all+' erledigt · etwa 25 Min.</p>';
+    h+='<div class="pl-why">Warum: '+esc(P.why.join(' · '))+'</div>';
+    var B=plBobs();
+    h+='<div class="pl-why">Wochentest Bob\'s 27: '+(B.a!=null?'diese Woche '+B.a:'diese Woche noch offen')+(B.b!=null?' · letzte Woche '+B.b:'')+(B.c!=null?' · davor '+B.c:'')+(B.a!=null&&B.b!=null?(B.a>B.b?' ↑':B.a<B.b?' ↓':' ='):'')+'</div>';
+    h+='<button class="btn" type="button" id="plNew">Plan neu zusammenstellen</button>';
+    return h;
+  }
+  function planGo(i){
+    var o=plToday(), x=o.plan.steps[i];if(!x)return;
+    $('evView').hidden=true;
+    if(x.k==='dbl'){dbSet.order='own';dbSet.sel=x.w.slice();dbSet.per=9;dbSetSave();dbOpen();return;}
+    if(x.k==='atc'){hist.lastAtc=x.atc||'any';saveHist();openMatchSetup('atc');return;}
+    if(x.k==='bobs'){openMatchSetup('bobs');return;}
+    if(x.xl)hist.lastXl={start:x.xl.start,lim:x.xl.lim};
+    if(x.rco)hist.lastRco={r:x.rco.r,lim:x.rco.lim,weak:!!x.rco.weak};
+    if(x.sc)hist.lastScore=x.sc;
+    saveHist();showHome();openSetupFor(x.k);fromHome=true;
+  }
+  function planSub(){try{var c=plCheck();$('planSub').textContent=c.n>=c.all?'Heute erledigt ✓':c.n?c.n+' von '+c.all+' erledigt':'Plan aus deinen Schwächen';}catch(e){}}
   /* Jeder gegen jeden (Kreis-Methode) */
   function rrPairs(n,twice){
     var ids=[];for(var i=0;i<n;i++)ids.push(i);if(n%2)ids.push(null);
@@ -3875,7 +4019,7 @@ function botVisit(rest,DO,A){
   }
   function evSlot(e,ref){return e.type==='ko'?e.rounds[ref[0]][ref[1]]:e.mode==='solo'?e.games[ref[0]]:e.days[ref[0]].games[ref[1]];}
   function evPS(list){
-    if(list.length===1)return {pid:list[0].pid&&players.list.some(function(x){return x.id===list[0].pid;})?list[0].pid:null,name:list[0].name,bot:null};
+    if(list.length===1)return {pid:list[0].pid&&players.list.some(function(x){return x.id===list[0].pid;})?list[0].pid:null,name:list[0].name,bot:list[0].bot||null,cup:list[0].bot?1:undefined};
     return {pid:null,name:list.map(function(p){return p.name;}).join('/'),bot:null};
   }
   function evPlay(id,ref){
@@ -3895,6 +4039,7 @@ function botVisit(rest,DO,A){
     g.w=t.winner;g.la=la;g.lb=lb;g.pa=s0.pts;g.da=s0.darts;g.pb=s1.pts;g.db=s1.darts;
     if(e.type==='ko')koAdvance(e);
     else e.done=evAllDone(e);
+    if(e.cup)cupResult(e);
     evSave();
   }
   function evAllDone(e){
@@ -3945,8 +4090,11 @@ function botVisit(rest,DO,A){
     $('evTitle').textContent=e.name;
     var cfg=e.cfg.start+' · Best of '+(e.cfg.legsTo*2-1)+' Legs'+(e.cfg.DO?' · Double-Out':'');
     h+='<p class="hint" style="margin:0">'+esc(cfg)+'</p>';
+    if(e.cup){$('evKick').textContent='Bot-Cup';h='<p class="hint" style="margin:0">'+esc(cfg)+' · Bots Ø '+CUP_DEF[e.cup.k].lo+'–'+CUP_DEF[e.cup.k].hi+'</p>';
+      if(e.done)h+='<div class="ev-win"><small>'+(e.champ===0?'Pokal gewonnen':'Ausgeschieden')+'</small><b>'+(e.champ===0?'🏆 '+esc(e.name):esc(e.cup.out||''))+'</b></div>'+(e.champ===0&&e.cup.k<5?'<p class="hint" style="margin:0">'+esc(CUP_DEF[e.cup.k+1].n)+' ist jetzt frei.</p>':'');
+    }
     if(e.type==='ko'){
-      if(e.done)h+='<div class="ev-win"><small>Turniersieger</small><b>'+esc(evPName(e.ps[e.champ]))+'</b></div>';
+      if(e.done&&!e.cup)h+='<div class="ev-win"><small>Turniersieger</small><b>'+esc(evPName(e.ps[e.champ]))+'</b></div>';
       h+='<div class="br-sc"><div class="br">';
       for(var r=0;r<e.nR;r++){
         var rd=e.rounds[r];
@@ -3956,14 +4104,16 @@ function botVisit(rest,DO,A){
           var m=rd&&rd[i];
           if(!m){h+='<div class="bm tbd"><div><span>?</span></div><div><span>?</span></div></div>';continue;}
           var nxt=nx&&nx[0]===r&&nx[1]===i, can=m.w==null&&m.a!=null&&m.b!=null;
+          if(e.cup&&can&&m.a!==0&&m.b!==0)can=false;
           h+='<button type="button" class="bm'+(nxt?' next':'')+(can||m.w!=null?'':' tbd')+'" '+(can?'data-evp="'+r+','+i+'"':'disabled')+'>'+
-            '<div class="'+(m.w===0?'w':'')+'"><span>'+esc(evPName(e.ps[m.a]))+'</span><b>'+(m.w!=null&&m.b!=null?m.la:'')+'</b></div>'+
-            '<div class="'+(m.w===1?'w':'')+'"><span>'+esc(m.b==null&&m.w!=null?'Freilos':evPName(e.ps[m.b]))+'</span><b>'+(m.w!=null&&m.b!=null?m.lb:'')+'</b></div></button>';
+            '<div class="'+(m.w===0?'w':'')+(e.cup&&m.a===0?' me':'')+'"><span>'+esc(evPName(e.ps[m.a]))+'</span><b>'+(m.w!=null&&m.b!=null?m.la:'')+'</b></div>'+
+            '<div class="'+(m.w===1?'w':'')+(e.cup&&m.b===0?' me':'')+'"><span>'+esc(m.b==null&&m.w!=null?'Freilos':evPName(e.ps[m.b]))+'</span><b>'+(m.w!=null&&m.b!=null?m.lb:'')+'</b></div></button>';
         }
         h+='</div>';
       }
       h+='</div></div>';
-      if(nx)h+='<button class="btn primary ms-go" type="button" data-evp="'+nx.join(',')+'">Als Nächstes: '+esc(evRefLabel(e,nx))+'</button>';
+      if(nx)h+='<button class="btn primary ms-go" type="button" data-evp="'+nx.join(',')+'">'+(e.cup?'Dein Spiel: ':'Als Nächstes: ')+esc(evRefLabel(e,nx))+'</button>';
+      if(e.cup&&e.done)h+='<button class="btn primary ms-go" type="button" id="cupList">Zur Cup-Übersicht</button>';
     }else if(e.mode==='solo'){
       h+='<div class="pc-sec" style="margin:4px 0 0">Tabelle</div>'+evSoloTable(e);
       if(nx)h+='<button class="btn primary ms-go" type="button" data-evp="'+nx.join(',')+'">Als Nächstes: '+esc(evRefLabel(e,nx))+'</button>';
@@ -3988,7 +4138,7 @@ function botVisit(rest,DO,A){
         h+='</div>';
       }
     }
-    h+='<button class="btn ghost-danger" type="button" id="evDel" style="margin-top:8px">'+(e.type==='ko'?'Turnier löschen':'Liga löschen')+'</button>';
+    h+='<button class="btn ghost-danger" type="button" id="evDel" style="margin-top:8px">'+(e.cup?(e.done?'Cup aus der Liste löschen':'Cup aufgeben'):e.type==='ko'?'Turnier löschen':'Liga löschen')+'</button>';
     return h;
   }
   function evPartPicker(list,key){
@@ -4026,9 +4176,11 @@ function botVisit(rest,DO,A){
     var b=$('evBody'), h='';
     if(evSt.view==='new'){b.innerHTML=evRenderNew();return;}
     if(evSt.view==='ev'){var e=evGet(evSt.id);if(e){b.innerHTML=evRenderEv(e);return;}evSt.view='list';}
+    if(evSt.type==='cup'){b.innerHTML=cupRenderList();return;}
+    if(evSt.type==='plan'){b.innerHTML=planRender();return;}
     var ko=evSt.type==='ko';
     $('evKick').textContent=ko?'Turnier':'Liga';$('evTitle').textContent=ko?'Turniere':'Ligen';
-    var L=EVS.filter(function(e){return e.type===evSt.type;}).slice().reverse();
+    var L=EVS.filter(function(e){return e.type===evSt.type&&!e.cup;}).slice().reverse();
     h+='<button class="btn primary ms-go" type="button" id="evNew">'+(ko?'Neues Turnier':'Neue Liga')+'</button>';
     h+=L.length?'<div class="ev-list">'+L.map(function(e){
       var sub=e.type==='ko'?(e.done?'Sieger: '+evPName(e.ps[e.champ]):e.ps.length+' Spieler · läuft'):(e.mode==='team'?e.teams.length+' Mannschaften':e.ps.length+' Spieler')+(evAllDone(e)?' · fertig':' · läuft');
@@ -4062,10 +4214,16 @@ function botVisit(rest,DO,A){
   $('evBody').addEventListener('click',function(ev){
     var b=ev.target.closest('button');if(!b||b.disabled)return;
     if(b.id==='evNew'){evNewDraft(evSt.type);return;}
+    if(b.dataset.pls!=null){planGo(+b.dataset.pls);return;}
+    if(b.id==='plNew'){var po=plLoad();po.plan=plBuild();plSave(po);evRender();return;}
+    if(b.dataset.cupp){evSt.cpid=b.dataset.cupp;evRender();return;}
+    if(b.dataset.cupgo!=null){cupStart(evSt.cpid||players.active,+b.dataset.cupgo);return;}
+    if(b.id==='cupList'){evSt={view:'list',type:'cup',id:null,day:null,cpid:evSt.cpid};evRender();$('evView').scrollTop=0;return;}
     if(b.dataset.evo){evOpen(b.dataset.evo);return;}
     if(b.dataset.evp){var e=evGet(evSt.id);if(e)evPlay(e.id,b.dataset.evp.split(',').map(Number));return;}
     if(b.dataset.evday!=null){evSt.day=+b.dataset.evday;evRender();$('evView').scrollTop=0;return;}
     if(b.id==='evDayBack'){evSt.day=null;evRender();return;}
+    if(b.id==='evDel'&&evGet(evSt.id)&&evGet(evSt.id).cup){var e3=evGet(evSt.id);var fin=function(){EVS=EVS.filter(function(x){return x.id!==e3.id;});evSave();evSt.view='list';evRender();};if(e3.done)fin();else askConfirm('Cup aufgeben?','Der laufende Cup wird beendet und zählt nicht. Gespielte Matches bleiben im Player Center.',fin);return;}
     if(b.id==='evDel'){var e2=evGet(evSt.id);askConfirm(e2.name+' wirklich löschen?','Tabelle und Spielplan sind danach weg. Die gespielten Matches bleiben im Player Center.',function(){EVS=EVS.filter(function(x){return x.id!==e2.id;});evSave();evSt.view='list';evRender();});return;}
     if(!evDraft)return;
     var d=evDraft;
@@ -4709,7 +4867,7 @@ function botVisit(rest,DO,A){
     var DN=['Mo','Di','Mi','Do','Fr','Sa','So'];
     el.innerHTML='<div class="streak"><div class="sk-top"><div><small>Serie</small><b>'+st.cur+(st.cur===1?' Tag':' Tage')+'</b></div><div class="sk-r">Rekord '+st.best+(st.next?'<br>noch '+(st.next-st.cur)+' bis '+st.next:'')+'</div></div>'+
       '<div class="sk-days">'+st.last7.map(function(x){var dd=new Date(x.k+'T12:00:00');return '<span class="'+(x.on?'on':x.today?'td':'')+'"><i></i>'+DN[(dd.getDay()+6)%7]+'</span>';}).join('')+'</div>'+
-      '<p class="hint" style="margin:6px 0 0">Zählt jeden Tag mit mindestens '+STREAK_MIN+' Darts (Spiele und Trainings). Ein freier Tag pro Woche bricht die Serie nicht.'+(st.today?'':' Heute fehlen noch Darts.')+'</p></div>';
+      '<p class="hint" style="margin:6px 0 0">Zählt jeden Tag mit mindestens '+STREAK_MIN+' Darts (Spiele und Trainings). Ein freier Tag pro Woche bricht die Serie nicht.'+(st.today?'':' Heute fehlen noch Darts.')+'</p></div>'+cupTrophies(players.active);
   }
   function renderWeek(){
     var w=weekDarts(), g=hist.weekGoal, box=$('weekBox');
@@ -4796,7 +4954,7 @@ function botVisit(rest,DO,A){
   function mTitle(){
     return (mCr()?'Cricket':mParty()?MODE_NAMES[M.game]+(M.game==='atc'&&M.variant!=='any'?' '+ATC[M.variant].name:''):M.start)+' · '+(M.setsTo>1?'Best of '+(M.setsTo*2-1)+' Sets, ':'')+'Best of '+(M.legsTo*2-1)+(M.legsTo===1?' Leg':' Legs')+(M.game==='x01'&&M.DI?' · Double-In':'')+(M.game==='x01'&&M.DO?' · Double-Out':'');
   }
-  function mName(i){var p=M.ps[i];return p.bot?(p.me?(mCr()?'Bot wie du · MPR '+fmtAvg(p.bot*0.04):'Bot wie du · Ø '+mBotLvl(i)):'Bot Ø '+p.bot):p.name;}
+  function mName(i){var p=M.ps[i];return p.cup?p.name:p.bot?(p.me?(mCr()?'Bot wie du · MPR '+fmtAvg(p.bot*0.04):'Bot wie du · Ø '+mBotLvl(i)):'Bot Ø '+p.bot):p.name;}
   function mBotLvl(p){return M.ps[p].bot;}
 
   /* ----- Optionsseite für X01 und Cricket ----- */
@@ -6063,6 +6221,45 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Training heute':['Entraînement du jour','Today’s training','Training haut'],
+'Plan aus deinen Schwächen':['Plan selon tes points faibles','Plan from your weak spots','Plang no denge Schwächten'],
+'Heute erledigt ✓':['Fait aujourd’hui ✓','Done today ✓','Haut fäerdeg ✓'],
+'{0} von {1} erledigt':['{0} sur {1} faits','{0} of {1} done','{0} vu {1} gemaach'],
+'{0} von {1} erledigt · etwa {2} Min.':['{0} sur {1} faits · env. {2} min','{0} of {1} done · about {2} min','{0} vu {1} gemaach · ongeféier {2} Min.'],
+'Heute':['Aujourd’hui','Today','Haut'],
+'Aufwärmen':['Échauffement','Warm-up','Opwiermen'],
+'Around the Clock · etwa {0} Min.':['Around the Clock · env. {0} min','Around the Clock · about {0} min','Around the Clock · ongeféier {0} Min.'],
+'Unter Druck':['Sous pression','Under pressure','Ënner Drock'],
+'Wochentest':['Test de la semaine','Weekly test','Wochentest'],
+'Bob\'s 27, einmal pro Woche':['Bob\'s 27, une fois par semaine','Bob\'s 27, once a week','Bob\'s 27, eemol pro Woch'],
+'Plan neu zusammenstellen':['Refaire le plan','Rebuild plan','Plang nei zesummestellen'],
+'nochmal':['encore','again','nach eng Kéier'],
+'Start ›':['Démarrer ›','Start ›','Start ›'],
+'Noch wenig Daten aus den letzten 14 Tagen, darum ein ausgewogener Plan. Er passt sich an, sobald du mehr spielst.':['Encore peu de données sur 14 jours, donc un plan équilibré. Il s’adapte dès que tu joues plus.','Not much data from the last 14 days yet, so a balanced plan. It adapts as you play more.','Nach wéineg Donnéeë vun de leschten 14 Deeg, dofir e ausgeglachene Plang. E passt sech un, soubal s du méi spills.'],
+'10 Aufnahmen, so viele 100+ wie möglich':['10 volées, autant de 100+ que possible','10 visits, as many 100+ as possible','10 Opnamen, sou vill 100+ wéi méiglech'],
+'Auf die T20, jedes Feld zählt':['Sur le T20, chaque case compte','At T20, every field counts','Op d’T20, all Feld zielt'],
+'Du und 7 Bots · 6 Pokale':['Toi et 7 bots · 6 coupes','You and 7 bots · 6 cups','Du an 7 Bots · 6 Coupen'],
+'Bot-Cup':['Coupe des bots','Bot Cup','Bot-Coupe'],
+'Gegen Bots':['Contre des bots','Against bots','Géint Bots'],
+'Kneipen-Cup':['Coupe du bistrot','Pub Cup','Bistro-Coupe'],
+'Vereins-Cup':['Coupe du club','Club Cup','Veräins-Coupe'],
+'Liga-Cup':['Coupe de ligue','League Cup','Liga-Coupe'],
+'Landes-Cup':['Coupe nationale','National Cup','Landes-Coupe'],
+'Euro-Cup':['Euro Cup','Euro Cup','Euro-Coupe'],
+'WM':['Mondial','World Cup','WM'],
+'Starten ›':['Démarrer ›','Start ›','Starten ›'],
+'Spiel zuerst den laufenden Cup fertig oder gib ihn auf.':['Termine d’abord la coupe en cours ou abandonne-la.','Finish the running cup first or give it up.','Spill fir d’éischt de lafende Coupe fäerdeg oder gëff en op.'],
+'Du spielst gegen 7 Bots im K.-o.-Modus. Gewinnst du einen Cup, wird der nächste frei. Spiele zwischen zwei Bots rechnet die App automatisch aus.':['Tu joues contre 7 bots en élimination directe. Si tu gagnes une coupe, la suivante se débloque. Les matchs entre deux bots sont calculés automatiquement.','You play 7 bots in a knockout. Win a cup to unlock the next one. Matches between two bots are worked out automatically.','Du spills géint 7 Bots am K.-o.-Modus. Gewënns du e Coupe, gëtt deen nächste fräi. Spiller tëscht zwee Bots rechent d’App automatesch aus.'],
+'Pokale':['Coupes','Cups','Coupen'],
+'Pokal gewonnen':['Coupe gagnée','Cup won','Coupe gewonnen'],
+'Ausgeschieden':['Éliminé','Knocked out','Ausgeschidden'],
+'Dein Spiel: ':['Ton match : ','Your match: ','Däi Match: '],
+'Zur Cup-Übersicht':['Vers les coupes','To the cups','Zu de Coupen'],
+'Cup aufgeben':['Abandonner la coupe','Give up cup','Coupe opginn'],
+'Cup aus der Liste löschen':['Supprimer la coupe de la liste','Remove cup from list','Coupe aus der Lëscht läschen'],
+'Cup aufgeben?':['Abandonner la coupe ?','Give up the cup?','Coupe opginn?'],
+'Der laufende Cup wird beendet und zählt nicht. Gespielte Matches bleiben im Player Center.':['La coupe en cours est arrêtée et ne compte pas. Les matchs joués restent dans le Player Center.','The running cup ends and does not count. Played matches stay in the Player Center.','De lafende Coupe gëtt ofgebrach an zielt net. Gespillte Matcher bleiwen am Player Center.'],
+'Pokal':['Coupe','Cup','Coupe'],
 'Bot wie ein Mensch':['Bot comme un humain','Human-like bot','Bot wéi e Mënsch'],'Nervös bei Matchdarts':['Nerveux sur les match darts','Nervous on match darts','Nervös bei Matchdarts'],'Form-Schwankung':['Forme variable','Form swings','Form-Schwankung'],'Lieblingsdoppel':['Doubles préférés','Favourite doubles','Léifstduebel'],'Müdigkeit':['Fatigue','Fatigue','Middegkeet'],'Druck':['Pression','Pressure','Drock'],
 'Matchdart: Doppel seltener':['Match dart : double moins souvent','Match dart: fewer doubles','Matchdart: Duebel méi seelen'],'mal starkes, mal schwaches Leg':['tantôt un bon, tantôt un mauvais leg','some strong, some weak legs','mol e staarkt, mol e schwaacht Leg'],'D16, D20, D8 besser, D3, D7, D9 schlechter':['D16, D20, D8 mieux, D3, D7, D9 moins bien','D16, D20, D8 better, D3, D7, D9 worse','D16, D20, D8 besser, D3, D7, D9 méi schlecht'],'ab Leg 7 etwas schwächer':['un peu plus faible dès le leg 7','a bit weaker from leg 7','vum Leg 7 un e bësse méi schwaach'],'stärker, wenn er 2 Legs hinten liegt':['plus fort quand il a 2 legs de retard','stronger when 2 legs behind','méi staark, wann en 2 Legs hannen ass'],'Bot wirft immer gleichmässig.':['Le bot lance toujours de façon régulière.','Bot always throws evenly.','De Bot geheit ëmmer gläichméisseg.'],
 '7 Tage Serie':['Série de 7 jours','7-day streak','7 Deeg Serie'],'30 Tage Serie':['Série de 30 jours','30-day streak','30 Deeg Serie'],'100 Tage Serie':['Série de 100 jours','100-day streak','100 Deeg Serie'],
