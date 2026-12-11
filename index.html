@@ -1101,6 +1101,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
         <button class="btn" id="mHome" type="button">Zur Startseite</button>
         <button class="btn primary" id="mAgain" type="button">Revanche</button>
       </div>
+      <button class="btn done-undo" id="mUndoDone" type="button">Letzte Aufnahme zurück</button>
     </section>
   </div>
 </div>
@@ -4074,7 +4075,10 @@ function botVisit(rest,DO,A){
   function pcDetail(x){
     var r=x.r, it;
     if(x.t==='g'){
-      it=[['Ø 3 Darts',fmtAvg(gameAvg(r))],['Darts',fmt(r.darts)],['First 9 Ø',r.f9D?fmtAvg(r.f9P/r.f9D*3):'–'],['100+',r.c100||0],['140+',r.c140||0],['180',r.c180||0]];
+      it=[['Ø 3 Darts',fmtAvg(gameAvg(r))],['Darts',fmt(r.darts)],['First 9 Ø',r.f9D?fmtAvg(r.f9P/r.f9D*3):'–']];
+      if(r.freq){var bd=function(lo,hi){var n=0;Object.keys(r.freq).forEach(function(k){var v=+k;if(v>=lo&&v<=hi)n+=r.freq[k];});return n;};
+        it=it.concat([['60+',bd(60,79)],['80+',bd(80,99)],['100+',bd(100,119)],['120+',bd(120,139)],['140+',bd(140,179)],['180',bd(180,180)]]);}
+      else it=it.concat([['100+',r.c100||0],['140+',r.c140||0],['180',r.c180||0]]);
       if(r.mode!=='up')it=it.concat([['High Finish',r.hf||'–'],['Doppelquote',dblText(r.dblHit,r.dblAtt)]]);
       it.push(['Beste Aufnahme',r.best||'–']);
     }else{
@@ -5272,7 +5276,7 @@ function botVisit(rest,DO,A){
         '<div class="mp-r">'+big+'</div>'+info+(line?'<div class="mp-s">'+line+'</div>':'')+'</div>';
     }).join('')+(cr?mCrBoard(leg):''));
     var play=$('mPlay'), done=$('mDone');
-    play.hidden=M.done;done.hidden=!M.done;
+    play.hidden=M.done;done.hidden=!M.done;$('mUndoDone').hidden=!M.done||!!M.ev;
     if(!M.done){
       var isBot=!!M.ps[turn].bot, h='';
       if(mParty()){h=renderPartyPad(leg,turn);}
@@ -5434,6 +5438,18 @@ function botVisit(rest,DO,A){
     if(b.dataset.mact==='ok'){mSubmit(mInput===''?0:parseInt(mInput,10));}
   });
   $('mUndo').addEventListener('click',mUndo);
+  function mUnfinish(){
+    if(!M||!M.done||M.ev)return;
+    var pre='m'+M.id;
+    var strip=function(h){var n=0;['games','training'].forEach(function(l){if(!Array.isArray(h[l]))return;h[l]=h[l].filter(function(r){if(r.id&&String(r.id).indexOf(pre)===0&&M.ps.some(function(pl){return pl.pid&&r.id===pre+pl.pid;})){n+=(r.kind==='party'?r.att:r.darts)||0;return false;}return true;});});if(n&&h.daily){var k=dayKey();h.daily[k]=Math.max(0,(h.daily[k]||0)-n);}};
+    M.ps.forEach(function(pl){
+      if(!pl.pid)return;
+      if(pl.pid===players.active){strip(hist);saveHist();}
+      else{try{var k='darts-history-v1'+sfx(pl.pid),h=JSON.parse(localStorage.getItem(k)||'null');if(h){strip(h);localStorage.setItem(k,JSON.stringify(h));bkSchedule();}}catch(e){}}
+    });
+    mUndo();
+  }
+  $('mUndoDone').addEventListener('click',mUnfinish);
   $('mBack').addEventListener('click',function(){if(M&&M.done){M=null;mSave();}closeMatch();showHome();});
   var mEndArm=false;
   $('mEnd').addEventListener('click',function(){
