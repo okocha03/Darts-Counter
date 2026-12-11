@@ -691,6 +691,11 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 #mStatsLive .det small{display:block;font-size:12px;color:var(--mute)}
 #mStatsLive .det b{font-family:var(--display);font-size:24px;font-weight:800}
 #ovMStats .sheet{max-height:92vh;overflow:auto}
+#train .tr-actions.xl .display.mx{min-height:clamp(46px,6.5vh,72px);padding:4px 12px}
+#train .tr-actions.xl .display.mx .val{font-size:clamp(40px,6.4vh,62px)}
+#train .tr-actions.xl .display.mx .hint-line:empty{display:none}
+.dblrow.k7 .lbl{flex:none;width:30%}.dblrow.k7 .dblbtns{flex:1;width:auto;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dblrow.k7 .dblbtns button{font-size:18px}
+#train .tr-actions.four:has(.dblrow.k7) .tr-btn{min-height:0;height:clamp(64px,11.5vh,110px)}
 </style>
 
 <div class="app" id="app">
@@ -2491,7 +2496,7 @@ function botVisit(rest,DO,A){
   }
 
   function startRun(kind,chId){
-    trNum='';trWarn='';trTrip=0;
+    trNum='';trWarn='';trTrip=0;trDbl=0;
     if(XK[kind]){
       run={id:newId(),kind:kind,startedAt:Date.now(),seq:[],done:false};
       var o=startX(kind,chId);Object.keys(o).forEach(function(k){run[k]=o[k];});rcoTop(run);
@@ -2593,9 +2598,10 @@ function botVisit(rest,DO,A){
   function trainInput(n){
     if(!run||run.done)return;
     if(run.kind==='bull'){run.seq.push(n);saveRun();renderTrain();return;}
-    if((run.kind==='xlim'||run.kind==='rco')){if(run.pend==null||n<1||n>3)return;run.seq.push({p:run.pend,d:n});run.pend=null;rcoTop(run);saveRun();renderTrain();return;}
-    if(run.kind==='k170'){if(n>k170Calc(run).lim)return;run.seq.push(n);saveRun();if(xOver()){finishRun(false);return;}renderTrain();return;}
+    if((run.kind==='xlim'||run.kind==='rco')){if(run.pend==null||n<1||n>3)return;run.seq.push({p:run.pend,d:n,dd:(run.pdd||0)+1,dh:1,dk:run.pdk||null});run.pend=null;run.pdd=0;trDbl=0;rcoTop(run);saveRun();renderTrain();return;}
+    if(run.kind==='k170'){if(n>k170Calc(run).lim)return;if(!run.dd)run.dd=[];run.dd[run.seq.length]=trDbl;trDbl=0;run.seq.push(n);saveRun();if(xOver()){finishRun(false);return;}renderTrain();return;}
     if(run.kind==='k121'){
+      if(!run.dd)run.dd=[];run.dd[run.seq.length]=trDbl;trDbl=0;
       run.seq.push(n);saveRun();
       if(xOver()){finishRun(false);return;}
       renderTrain();return;
@@ -2625,10 +2631,12 @@ function botVisit(rest,DO,A){
     if(run&&!run.done&&run.hc&&run.hc.length){run.hc.pop();saveRun();renderTrain();return;}
     if(!run||run.done||!run.seq.length)return;
     if(timed(run)&&paused())return;
-    trNum='';trWarn='';trTrip=0;
-    run.seq.pop();saveRun();renderTrain();
+    trNum='';trWarn='';trTrip=0;trDbl=0;
+    run.seq.pop();if(run.dd)run.dd.length=Math.min(run.dd.length,run.seq.length);saveRun();renderTrain();
   }
 
+  function kdRow(){return '<div class="dblrow k7" style="grid-column:1/-1"><div class="lbl">Darts aufs Doppel daneben</div><div class="dblbtns">'+[0,1,2,3,4,5,6].map(function(n){return '<button type="button" data-tdm="'+n+'" aria-pressed="'+(n===trDbl)+'">'+n+'</button>';}).join('')+'</div></div>';}
+  function kdSum(r){var h=0,a=0;(r.dd||[]).forEach(function(d,i){var v=r.seq[i];if(v==null)return;if(v>0){a+=Math.min(d,v-1)+1;h++;}else a+=d;});return {h:h,a:a};}
   function tile(k,v,main){return '<div class="tile'+(main?' main':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
   function runFresh(){return !!run&&!run.done&&!(run.kind==='cricket'?(run.turns.length||run.cur.length):(run.seq.length||(run.hc&&run.hc.length)));}
   function renderTrain(){
@@ -2847,7 +2855,7 @@ function botVisit(rest,DO,A){
   function sfVal(t){if(sfNone(t))return 0;if(t==='B')return 50;var n=parseInt(t.slice(1),10);return n*(t[0]==='T'?3:t[0]==='D'?2:1);}
   function sfName(t){return sfNone(t)?'kein Feld':t==='B'?'Bull':t;}
   function sfTitle(t){return sfNone(t)?'99 Darts':'99 Darts · '+sfName(t);}
-  var trNum='', trTrip=0, trWarn='';
+  var trNum='', trTrip=0, trWarn='', trDbl=0;
   /* Bull-Training: pro Dart 0 (daneben), 25 (Bull) oder 50 (Bullseye), ohne Ende */
   function bullCalc(r){
     var b25=0,b50=0,pts=0,bestV=0,v=0;
@@ -2875,15 +2883,16 @@ function botVisit(rest,DO,A){
   function xlOk(o){return o&&o.start>=2&&o.start<=10000&&o.start===Math.round(o.start)&&o.lim>=xlMin(o.start)&&o.lim<=xlMax(o.start);}
   function xlCalc(r){
     var stOf=function(i){return r.tg?(r.tg[i]!=null?r.tg[i]:r.tg[r.tg.length-1]||2):r.start;};
-    var cur={rest:stOf(0),used:0,st:stOf(0)}, legs=[], ok=0, best=null, pts=0, darts=0, okD=0, streak=0;
+    var cur={rest:stOf(0),used:0,st:stOf(0)}, legs=[], ok=0, best=null, pts=0, darts=0, okD=0, streak=0, dH=0, dA=0, dbf={};
     r.seq.forEach(function(v){
+      if(v.dd){dA+=v.dd;dH+=v.dh||0;addDbf(dbf,v.dk,v.dh||0,v.dd);}
       darts+=v.d;var bust=v.p>cur.rest||cur.rest-v.p===1;
       if(!bust){cur.rest-=v.p;pts+=v.p;}
       cur.used+=v.d;
       if(cur.rest===0){legs.push({ok:true,d:cur.used,st:cur.st});ok++;okD+=cur.used;streak++;if(best==null||cur.used<best)best=cur.used;cur={rest:stOf(legs.length),used:0,st:stOf(legs.length)};}
       else if(cur.used>=r.lim){legs.push({ok:false,d:cur.used,rest:cur.rest,st:cur.st});streak=0;cur={rest:stOf(legs.length),used:0,st:stOf(legs.length)};}
     });
-    return {okD:okD,streak:streak,cur:cur,legs:legs,ok:ok,best:best,att:legs.length,pts:pts,darts:darts,avg:darts?pts/darts*3:null,left:r.lim-cur.used,last:legs[legs.length-1]||null,lastAt:legs.length};
+    return {dH:dH,dA:dA,dbf:dbf,okD:okD,streak:streak,cur:cur,legs:legs,ok:ok,best:best,att:legs.length,pts:pts,darts:darts,avg:darts?pts/darts*3:null,left:r.lim-cur.used,last:legs[legs.length-1]||null,lastAt:legs.length};
   }
   var K170=[12,9,6];
   function k170Calc(r){
@@ -2985,10 +2994,11 @@ function botVisit(rest,DO,A){
   function xRecord(rec){
     if(run.kind==='cricket'){var cc=crCalc(run);rec.aw=crAwSum(run.turns.filter(function(t){return t.who==='p';}).map(function(t){return t.darts;}));rec.mode=run.mode;rec.botAvg=run.botAvg;rec.rounds=cc.rounds;rec.darts=cc.darts.p;rec.marks=cc.tot.p;
       rec.won=cc.winner==='p';rec.ptsP=cc.pts.p;rec.ptsB=cc.pts.b;rec.hits=cc.tot.p;rec.att=cc.darts.p;rec.early=!cc.winner;return;}
+    if(run.kind==='k170'||run.kind==='k121'){var kq=kdSum(run);if(kq.a){rec.dblHit=kq.h;rec.dblAtt=kq.a;}}
     if(run.kind==='k170'){var kc=k170Calc(run);rec.won=kc.won;rec.me=kc.me;rec.wx=kc.wx;rec.lv=kc.lv;rec.hits=kc.me;rec.att=kc.att;rec.darts=kc.darts;rec.early=!kc.over;return;}
     if(run.kind==='rco'){var rc=xlCalc(run),ms=[];rc.legs.forEach(function(l){if(!l.ok&&ms.indexOf(l.st)<0)ms.push(l.st);});
-      rec.lo=run.lo;rec.hi=run.hi;rec.lim=run.lim;rec.hits=rc.ok;rec.att=rc.att;rec.best=rc.best;rec.darts=rc.darts;rec.pts=rc.pts;rec.okD=rc.okD;rec.miss=ms.slice(0,60);rec.early=false;return;}
-    if(run.kind==='xlim'){var xc=xlCalc(run);rec.start=run.start;rec.lim=run.lim;rec.hits=xc.ok;rec.att=xc.att;rec.best=xc.best;rec.darts=xc.darts;rec.pts=xc.pts;rec.early=false;return;}
+      rec.lo=run.lo;rec.hi=run.hi;rec.lim=run.lim;rec.hits=rc.ok;rec.att=rc.att;rec.best=rc.best;rec.darts=rc.darts;rec.pts=rc.pts;rec.okD=rc.okD;rec.miss=ms.slice(0,60);rec.dblHit=rc.dH;rec.dblAtt=rc.dA;rec.dbf=rc.dbf;rec.early=false;return;}
+    if(run.kind==='xlim'){var xc=xlCalc(run);rec.dblHit=xc.dH;rec.dblAtt=xc.dA;rec.dbf=xc.dbf;rec.start=run.start;rec.lim=run.lim;rec.hits=xc.ok;rec.att=xc.att;rec.best=xc.best;rec.darts=xc.darts;rec.pts=xc.pts;rec.early=false;return;}
     if(run.kind==='bull'){var bc=bullCalc(run);rec.hits=bc.hits;rec.att=bc.att;rec.b25=bc.b25;rec.b50=bc.b50;rec.pts=bc.pts;rec.bestV=bc.bestV;rec.early=false;return;}
     if(run.kind==='k121'){var a=k121Calc(run);rec.rounds=run.rounds;rec.best=a.best;rec.hits=a.hits;rec.att=a.att;rec.end=a.target;rec.floor=a.floor;rec.darts=a.darts;rec.c3=a.c3;rec.early=false;}
     else if(run.kind==='halve'){var h=halveCalc(run);rec.score=h.score;rec.hits=h.hits;rec.att=h.round;rec.early=!h.over;}
@@ -3021,12 +3031,15 @@ function botVisit(rest,DO,A){
       if(run.pend!=null)return;
       if(n>180||!visitPossible(n)){trWarn=n>180?'Höchstens 180':'Mit 3 Darts nicht möglich';renderTrain();return;}
       if(!REACH[maxD][n]){trWarn='Mit '+maxD+(maxD===1?' Dart':' Darts')+' nicht möglich';renderTrain();return;}
+      var dOn=rest<=170&&minFinishDarts(rest,true)!=null, dk=dblKeyFor(rest);
       if(n===rest){
         var mn=minFinishDarts(n,true);
         if(mn==null||mn>maxD){trWarn='Mit '+maxD+(maxD===1?' Dart':' Darts')+' kein Checkout möglich';renderTrain();return;}
+        if(trDbl&&trDbl+mn>maxD){trWarn=trDbl===3?'Mit 3 vergebenen Doppeln kein Checkout':'Mit '+trDbl+' vergebenen Doppeln geht '+n+' nicht mehr';renderTrain();return;}
         trNum='';
-        if(mn===maxD)run.seq.push({p:n,d:maxD});else run.pend=n;
-      }else{trNum='';run.seq.push({p:n,d:maxD});}
+        var lo=Math.max(mn,trDbl+1);
+        if(lo>=maxD){run.seq.push({p:n,d:maxD,dd:trDbl+1,dh:1,dk:dk});trDbl=0;}else{run.pend=n;run.pdd=trDbl;run.pdk=dk;}
+      }else{trNum='';var ve={p:n,d:maxD};if(dOn&&trDbl){ve.dd=trDbl;ve.dh=0;ve.dk=dk;}run.seq.push(ve);trDbl=0;}
       rcoTop(run);saveRun();renderTrain();return;
     }
     if(run.kind==='halve'){
@@ -3069,15 +3082,18 @@ function botVisit(rest,DO,A){
       $('trTarget').innerHTML=run.done?'':run.pend!=null?'<b>Gecheckt!</b>Mit wie vielen Darts in dieser Aufnahme?':
         (isR?'<b>'+xc.cur.st+'</b>'+run.lo+'–'+run.hi+' · '+run.lim+' Darts'+(xrt?' · Weg: '+xrt:'')+(last&&xc.cur.used===0?'<br><span class="xl-last '+(last.ok?'ok':'no')+'">'+(last.ok?last.st+' gecheckt in '+last.d+(last.d===1?' Dart':' Darts'):last.st+' nicht geschafft')+'</span>':''):
         '<b>'+run.start+'</b>in höchstens '+run.lim+' Darts'+(xrt?' · Weg: '+xrt:'')+(last&&xc.cur.used===0?'<br><span class="xl-last '+(last.ok?'ok':'no')+'">'+(last.ok?'Letztes Leg geschafft in '+last.d+' Darts':'Letztes Leg nicht geschafft, Rest '+last.rest)+'</span>':''));
-      if(isR)$('trStats').innerHTML=tile('Geschafft',xc.ok+' / '+xc.att,true)+tile('Quote',xc.att?pf.format(Math.round(xc.ok/xc.att*1000)/10)+' %':'–')+tile('Ø Darts',xc.ok?pf.format(Math.round(xc.okD/xc.ok*10)/10):'–')+tile('Serie',fmt(xc.streak));
-      else $('trStats').innerHTML=tile('Geschafft',xc.ok+' / '+xc.att,true)+tile('Quote',xc.att?pf.format(Math.round(xc.ok/xc.att*1000)/10)+' %':'–')+tile('Bestes Leg',xc.best?xc.best+' D.':'–')+tile('Ø 3 Darts',fmtAvg(xc.avg));
+      var dqt=xc.dA?pf.format(Math.round(xc.dH/xc.dA*1000)/10)+' %':'–';
+      if(isR)$('trStats').innerHTML=tile('Geschafft',xc.ok+' / '+xc.att,true)+tile('Doppel',dqt)+tile('Ø Darts',xc.ok?pf.format(Math.round(xc.okD/xc.ok*10)/10):'–')+tile('Serie',fmt(xc.streak));
+      else $('trStats').innerHTML=tile('Geschafft',xc.ok+' / '+xc.att,true)+tile('Doppel',dqt)+tile('Bestes Leg',xc.best?xc.best+' D.':'–')+tile('Ø 3 Darts',fmtAvg(xc.avg));
       if(run.pend!=null){
-        var mnd=minFinishDarts(run.pend,true)||1, ds=[];for(var xd=mnd;xd<=xmax;xd++)ds.push(xd);
+        var mnd=Math.max(minFinishDarts(run.pend,true)||1,(run.pdd||0)+1), ds=[];for(var xd=mnd;xd<=xmax;xd++)ds.push(xd);
         acts.className='tr-actions '+(ds.length===3?'bull3':'');
         morph(acts,ds.map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">'+(n===1?'Dart':'Darts')+'</span></button>';}).join(''));
       }else{
         acts.className='tr-actions one xl';
-        morph(acts,'<div class="tr-padwrap"><div class="display mx'+(trWarn?' err':'')+'"><div class="val'+(trNum===''?' empty':'')+'">'+(trNum===''?'–':trNum)+'</div><div class="hint-line'+(trWarn?' warn':'')+'">'+(trWarn||(xmax<3?'Nur noch '+xmax+(xmax===1?' Dart':' Darts'):'&nbsp;'))+'</div></div>'+padHtml('','',false).replace(/^[\s\S]*?(<div class="pad">)/,'$1'));
+        var xr=xc.cur.rest, xdOn=xr<=170&&minFinishDarts(xr,true)!=null, xmd=Math.min(maxDblMiss(xr),xmax);if(trDbl>xmd)trDbl=xmd;
+        var xdr=xdOn?'<div class="dblrow"><div class="lbl">Darts aufs Doppel daneben</div><div class="dblbtns">'+[0,1,2,3].map(function(n){return '<button type="button" data-tdm="'+n+'"'+(n>xmd?' disabled':'')+' aria-pressed="'+(n===trDbl)+'">'+n+'</button>';}).join('')+'</div></div>':'';
+        morph(acts,'<div class="tr-padwrap">'+xdr+'<div class="display mx'+(trWarn?' err':'')+'"><div class="val'+(trNum===''?' empty':'')+'">'+(trNum===''?'–':trNum)+'</div><div class="hint-line'+(trWarn?' warn':'')+'">'+(trWarn||(xmax<3?'Nur noch '+xmax+(xmax===1?' Dart':' Darts'):''))+'</div></div>'+padHtml('','',false).replace(/^[\s\S]*?(<div class="pad">)/,'$1'));
       }
     }else if(run.kind==='k170'){
       var kc=k170Calc(run);
@@ -3086,10 +3102,11 @@ function botVisit(rest,DO,A){
       $('trBigRight').textContent='Stufe '+(kc.lv+1)+' von 3';
       big.textContent=kc.lim+' Darts';
       $('trTarget').innerHTML=run.done?'':'Weg: <b style="font-size:20px">T20 · T20 · Bull</b>';
-      $('trStats').innerHTML=tile('Du',kc.me+' / 3',true)+tile('Wixxer',kc.wx+' / 4')+tile('Versuche',fmt(kc.att))+tile('Darts',fmt(kc.darts));
+      var k7=kdSum(run);
+      $('trStats').innerHTML=tile('Du',kc.me+'/3',true)+tile('Wixxer',kc.wx+'/4')+tile('Doppel',k7.a?pf.format(Math.round(k7.h/k7.a*1000)/10)+' %':'–')+tile('Darts',fmt(kc.darts));
       acts.className='tr-actions four';
       var ks=[];for(var kd=3;kd<=kc.lim;kd++)ks.push(kd);
-      morph(acts,'<button class="tr-btn" type="button" data-t="0"><span class="n">✕</span><span class="s">Nicht geschafft</span></button>'+
+      morph(acts,kdRow()+'<button class="tr-btn" type="button" data-t="0"><span class="n">✕</span><span class="s">Nicht geschafft</span></button>'+
         ks.map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">Darts</span></button>';}).join(''));
     }else if(run.kind==='k121'){
       var a=k121Calc(run);
@@ -3099,9 +3116,10 @@ function botVisit(rest,DO,A){
       big.textContent=a.target;
       var rt=routeText(a.target,true,3);
       $('trTarget').innerHTML=run.done?'':'9 Darts · '+(rt?'Weg: <b style="font-size:20px">'+rt+'</b>':'mit Setup-Aufnahme');
-      $('trStats').innerHTML=tile('Höchster',a.best||'–',true)+tile('Geschafft',a.hits+'/'+a.att)+tile('Fest ab',a.floor)+tile('Rekord',XK.k121.fmt(trainBest('k121')));
+      var k1=kdSum(run);
+      $('trStats').innerHTML=tile('Höchster',a.best||'–',true)+tile('Geschafft',a.hits+'/'+a.att)+tile('Fest ab',a.floor)+tile('Doppel',k1.a?pf.format(Math.round(k1.h/k1.a*1000)/10)+' %':'–');
       acts.className='tr-actions four';
-      morph(acts,'<button class="tr-btn" type="button" data-t="0"><span class="n">✕</span><span class="s">Nicht geschafft</span></button>'+
+      morph(acts,kdRow()+'<button class="tr-btn" type="button" data-t="0"><span class="n">✕</span><span class="s">Nicht geschafft</span></button>'+
         [3,4,5,6,7,8,9].map(function(n){return '<button class="tr-btn hit" type="button" data-t="'+n+'"><span class="n">'+n+'</span><span class="s">Darts</span></button>';}).join(''));
     }else if(run.kind==='halve'){
       var hc=halveCalc(run), tg=HALVE[Math.min(hc.round,HALVE.length-1)];
@@ -3163,6 +3181,7 @@ function botVisit(rest,DO,A){
       return;
     }
     if(b.dataset.tr!==undefined){trTrip=parseInt(b.dataset.tr,10);renderTrain();return;}
+    if(b.dataset.tdm!==undefined){trDbl=parseInt(b.dataset.tdm,10);renderTrain();return;}
     if(b.dataset.k!==undefined){if(trNum.length<3){trNum=(trNum==='0'?'':trNum)+b.dataset.k;trWarn='';}renderTrain();return;}
     if(b.dataset.act==='back'){trNum=trNum.slice(0,-1);trWarn='';renderTrain();return;}
     if(b.dataset.act==='zero'){trNum='';xSubmit(0);return;}
@@ -4073,13 +4092,15 @@ function botVisit(rest,DO,A){
     }else if(k==='bull'){
       it=[['Bull-Quote',pc(r.hits,r.att)],['Bull (25)',fmt(r.b25||0)],['Bullseye (50)',fmt(r.b50||0)],['Bullseye-Quote',pc(r.b50||0,r.att)],['Beste Aufnahme',r.bestV||'–'],['Darts',fmt(r.att)]];
     }else if(k==='rco'){
-      it=[['Bereich',r.lo+'–'+r.hi],['Darts pro Zahl',r.lim],['Gecheckt',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)],['Ø Darts',r.hits?pf.format(Math.round(r.okD/r.hits*10)/10):'–'],['Nicht geschafft',r.miss&&r.miss.length?r.miss.slice().sort(function(a,b){return b-a;}).slice(0,12).join(', '):'–']];
+      it=[['Bereich',r.lo+'–'+r.hi],['Darts pro Zahl',r.lim],['Doppelquote',r.dblAtt?pc(r.dblHit,r.dblAtt):'–'],['Gecheckt',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)],['Ø Darts',r.hits?pf.format(Math.round(r.okD/r.hits*10)/10):'–'],['Nicht geschafft',r.miss&&r.miss.length?r.miss.slice().sort(function(a,b){return b-a;}).slice(0,12).join(', '):'–']];
     }else if(k==='xlim'){
-      it=[['Aufgabe',(r.start||'–')+' in '+(r.lim||'–')+' Darts'],['Legs geschafft',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)],['Bestes Leg',r.best?r.best+' Darts':'–'],['Ø 3 Darts',r.darts?fmtAvg(r.pts/r.darts*3):'–'],['Darts',fmt(r.darts||0)]];
+      it=[['Aufgabe',(r.start||'–')+' in '+(r.lim||'–')+' Darts'],['Legs geschafft',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)],['Bestes Leg',r.best?r.best+' Darts':'–'],['Ø 3 Darts',r.darts?fmtAvg(r.pts/r.darts*3):'–'],['Doppelquote',r.dblAtt?pc(r.dblHit,r.dblAtt):'–'],['Darts',fmt(r.darts||0)]];
     }else if(k==='k170'){
       it=[['Ergebnis',r.won?'Gewonnen':r.early?'Abgebrochen':'Verloren'],['Du : Wixxer',r.me+' : '+r.wx],['Stufen geschafft',r.me+' von 3'],['Versuche',fmt(r.att)],['Darts',fmt(r.darts||0)]];
+      if(r.dblAtt)it.push(['Doppelquote',pc(r.dblHit,r.dblAtt)]);
     }else if(k==='k121'){
       it=[['Höchster Checkout',r.best||'–'],['Checkouts geschafft',r.hits+' von '+r.att],['Quote',pc(r.hits,r.att)]];
+      if(r.dblAtt)it.push(['Doppelquote',pc(r.dblHit,r.dblAtt)]);
       if(r.c3!=null)it.push(['Mit 3 Darts gecheckt',r.c3]);
       if(r.floor!=null)it.push(['Fest ab',r.floor]);
       it.push(['Darts',fmt(dartsOf(r))]);
