@@ -1089,6 +1089,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
         <span class="hint" style="margin:0" id="mBotHint">Ø des Bots</span>
         <div class="pick" style="margin:0"><button type="button" id="mBotMe" aria-pressed="false">Wie ich</button></div>
       </div>
+      <div id="mBotHum" hidden style="margin:0 0 8px"><span class="field-label" style="margin:0 0 6px">Bot wie ein Mensch</span><div class="pick" id="mBotHumP" role="group" aria-label="Bot wie ein Mensch" style="margin:0"></div><p class="ms-note" id="mBotHumN" style="margin:6px 0 0"></p></div>
       <div class="wk-edit"><input class="small-field" id="msName" type="text" maxlength="24" autocomplete="off" placeholder="Neuer Spieler" aria-label="Name des neuen Spielers" style="width:auto;flex:1"><button class="btn sm" id="msAdd" type="button">Hinzufügen</button></div>
       <p class="ms-note" id="mWho"></p>
     </section>
@@ -1374,13 +1375,14 @@ function botVisit(rest,DO,A){
   }
   /* Nur ein Leg: aus mehreren möglichen Aufnahmen eine wählen, die den Ø im erlaubten Band hält (am Schluss ±3) */
   /* multi: Match über mehrere Legs. Dann darf der Ø anfangs weiter schwanken (gute und schlechte Legs), wird aber zum Ende hin auf ±3 eingefangen */
-  function botPick(rest,DO,A,cal,pts,darts,multi,form){
+  function botPick(rest,DO,A,cal,pts,darts,multi,form,noFin){
     var c=[], i, v, band=multi?(darts<6?12:Math.max(3,3+(36-darts)/4)):(darts>=6?3:darts>=3?6:12);
     for(i=0;i<100;i++){
       v=botVisit(rest,DO,cal*(form||1));
       var avg=(pts+v.score)/(darts+v.darts)*3, fin=!v.bust&&rest-v.score===0;
       c.push({v:v,avg:avg,fin:fin,err:Math.abs(avg-A)});
     }
+    if(noFin){var nfc=c.filter(function(x){return !x.fin;});if(nfc.length)c=nfc;}
     var ok=c.filter(function(x){return x.err<=(x.fin&&!multi?3:band);});
     /* 1 Leg: lieber einen Rest stehen lassen, mit dem ein Checkout bei passender Dartzahl (Ø ±3) noch möglich ist */
     if(!multi){
@@ -1413,7 +1415,13 @@ function botVisit(rest,DO,A){
     var nf=c.filter(function(x){return !x.fin;}).sort(function(a,b){return a.err-b.err;});
     return (nf.length?nf:c)[0].v;
   }
-  function botForm(){var u=0;for(var i=0;i<4;i++)u+=Math.random();return Math.max(0.85,Math.min(1.15,1+(u-2)*0.12));}
+  function botForm(){var u=0,w=botHum().form?0.2:0.12,m=botHum().form?0.25:0.15;for(var i=0;i<4;i++)u+=Math.random();return Math.max(1-m,Math.min(1+m,1+(u-2)*w));}
+  var BOT_HUM=[['nerv','Nervös bei Matchdarts','Matchdart: Doppel seltener'],['form','Form-Schwankung','mal starkes, mal schwaches Leg'],['fav','Lieblingsdoppel','D16, D20, D8 besser, D3, D7, D9 schlechter'],['tired','Müdigkeit','ab Leg 7 etwas schwächer'],['press','Druck','stärker, wenn er 2 Legs hinten liegt']];
+  function botHum(){var b=settings.botHum;if(!b||typeof b!=='object')b={nerv:true,form:true,fav:true,tired:false,press:false};return b;}
+  /* Wahrscheinlichkeit, dass der Bot einen möglichen Checkout trotzdem verpasst (zusätzlich zum normalen Modell) */
+  function botMissChance(rest,matchDart){var b=botHum(),c=0;if(b.nerv&&matchDart)c+=0.3;
+    if(b.fav&&rest<=50){var dn=rest===50?'B':rest/2;if(dn===16||dn===20||dn===8||dn===10)c-=0.1;else if(dn===3||dn===7||dn===9||dn===11||dn===13||dn===17||dn===19||dn===1)c+=0.15;}
+    return Math.max(0,Math.min(0.6,c));}
   var calCache={};
   /* Interner Scoring-Average, damit der Bot über ein ganzes Spiel (inkl. Checkout) den gewünschten Ø spielt */
   function calibA(A,start,DO){
@@ -4864,6 +4872,9 @@ function botVisit(rest,DO,A){
     $('mBotRow').hidden=d.bot==null;
     if(d.bot!=null){$('mBotAvg').value=d.botMe&&g==='x01'?Math.max(20,Math.min(120,Math.round(avgOfPlayer(d.pids[0])))):d.botMe&&cr?'MPR '+fmtAvg(mprOfPlayer(d.pids[0])):d.bot;$('mBotAvg').disabled=false;$('mBotAvg').readOnly=d.botMe;$('mBotAvg').classList.toggle('is-off',d.botMe);$('mBotMe').setAttribute('aria-pressed',String(d.botMe));}
     $('mBotMe').hidden=g!=='x01'&&!cr;
+    $('mBotHum').hidden=d.bot==null||g!=='x01';
+    if(!$('mBotHum').hidden){var bh=botHum();$('mBotHumP').innerHTML=BOT_HUM.map(function(o){return '<button type="button" data-bh="'+o[0]+'" aria-pressed="'+!!bh[o[0]]+'">'+o[1]+'</button>';}).join('');
+      $('mBotHumN').textContent=BOT_HUM.filter(function(o){return bh[o[0]];}).map(function(o){return o[2];}).join(' · ')||'Bot wirft immer gleichmässig.';}
     $('mBotHint').textContent=d.botMe&&cr?'Schnitt deiner letzten 5 Cricket-Spiele':'Ø des Bots';
     $('mGo').textContent=g==='killer'?'Killer starten':d.who==='solo'?'Solo starten':d.who==='bot'?'Gegen Bot starten':'Match starten';
     $('mWho').textContent=g==='killer'?'2 bis 6 Spieler. Die Zahlen werden beim Start zufällig verteilt.':d.who==='multi'?'Tippe 2 bis 4 Spieler in Wurfreihenfolge an. Der Anwurf wechselt jedes Leg.':
@@ -4939,6 +4950,7 @@ function botVisit(rest,DO,A){
     renderMatchSetup();
   });
   $('mBotMe').addEventListener('click',function(){keepBotAvg();mDraft.botMe=!mDraft.botMe;renderMatchSetup();});
+  $('mBotHumP').addEventListener('click',function(e){var b=e.target.closest('[data-bh]');if(!b)return;keepBotAvg();var bh=botHum();bh[b.dataset.bh]=!bh[b.dataset.bh];settings.botHum=bh;saveSettings();renderMatchSetup();});
   /* Tippt man bei „Wie ich“ ins Feld, wird wieder der eingestellte Average benutzt */
   $('mBotAvg').addEventListener('click',function(){
     if(!mDraft||!mDraft.botMe)return;
@@ -5246,8 +5258,12 @@ function botVisit(rest,DO,A){
       if(M.DI&&!mIsIn(leg,p)){mPush(botDoubleIn(r,lvl,p));return;}
       var bs=mPlayerStats(p);
       if(!leg.bf)leg.bf={};if(leg.bf[p]==null)leg.bf[p]=Math.round(botForm()*1000)/1000;
-      var multi=!(M.legsTo===1&&M.setsTo===1);
-      var v=botPick(r,M.DO,lvl,calibA(lvl,M.start,M.DO),bs.pts,bs.darts,multi,multi?leg.bf[p]:1);
+      var multi=!(M.legsTo===1&&M.setsTo===1), bh=botHum(), tl=mTally(), fm=multi?leg.bf[p]:1;
+      if(bh.tired&&M.legs.length>=7)fm*=0.95;
+      if(bh.press){var oth=Math.max.apply(null,tl.legs.filter(function(x,j){return j!==p;}).concat(tl.sets.filter(function(x,j){return j!==p;}).map(function(x){return x*99;})));if(oth-tl.legs[p]>=2)fm*=1.05;}
+      var mdart=M.DO&&r<=170&&tl.legs[p]+1>=M.legsTo&&tl.sets[p]+1>=M.setsTo;
+      var nofin=M.DO&&r<=170&&minFinishDarts(r,true)!=null&&Math.random()<botMissChance(r,mdart);
+      var v=botPick(r,M.DO,lvl,calibA(lvl,M.start,M.DO),bs.pts,bs.darts,multi,fm,nofin);
       var bdq=botDblStats(r,v.d,M.DO), bv={p:p,score:v.score,raw:v.raw,darts:v.darts,bust:!!v.bust,d:v.d};if(bdq.dd){bv.dd=bdq.dd;if(bdq.dh)bv.dh=bdq.dh;}
       mPush(bv);
     },700);
@@ -6047,6 +6063,8 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Bot wie ein Mensch':['Bot comme un humain','Human-like bot','Bot wéi e Mënsch'],'Nervös bei Matchdarts':['Nerveux sur les match darts','Nervous on match darts','Nervös bei Matchdarts'],'Form-Schwankung':['Forme variable','Form swings','Form-Schwankung'],'Lieblingsdoppel':['Doubles préférés','Favourite doubles','Léifstduebel'],'Müdigkeit':['Fatigue','Fatigue','Middegkeet'],'Druck':['Pression','Pressure','Drock'],
+'Matchdart: Doppel seltener':['Match dart : double moins souvent','Match dart: fewer doubles','Matchdart: Duebel méi seelen'],'mal starkes, mal schwaches Leg':['tantôt un bon, tantôt un mauvais leg','some strong, some weak legs','mol e staarkt, mol e schwaacht Leg'],'D16, D20, D8 besser, D3, D7, D9 schlechter':['D16, D20, D8 mieux, D3, D7, D9 moins bien','D16, D20, D8 better, D3, D7, D9 worse','D16, D20, D8 besser, D3, D7, D9 méi schlecht'],'ab Leg 7 etwas schwächer':['un peu plus faible dès le leg 7','a bit weaker from leg 7','vum Leg 7 un e bësse méi schwaach'],'stärker, wenn er 2 Legs hinten liegt':['plus fort quand il a 2 legs de retard','stronger when 2 legs behind','méi staark, wann en 2 Legs hannen ass'],'Bot wirft immer gleichmässig.':['Le bot lance toujours de façon régulière.','Bot always throws evenly.','De Bot geheit ëmmer gläichméisseg.'],
 '7 Tage Serie':['Série de 7 jours','7-day streak','7 Deeg Serie'],'30 Tage Serie':['Série de 30 jours','30-day streak','30 Deeg Serie'],'100 Tage Serie':['Série de 100 jours','100-day streak','100 Deeg Serie'],
 '{0} Tage':['{0} jours','{0} days','{0} Deeg'],'{0} Tag':['{0} jour','{0} day','{0} Dag'],'Rekord {0}':['Record {0}','Record {0}','Rekord {0}'],'noch {0} bis {1}':['encore {0} jusqu’à {1}','{0} more to {1}','nach {0} bis {1}'],
 'Zählt jeden Tag mit mindestens {0} Darts (Spiele und Trainings). Ein freier Tag pro Woche bricht die Serie nicht.':['Compte chaque jour avec au moins {0} fléchettes (parties et entraînements). Un jour libre par semaine ne casse pas la série.','Counts every day with at least {0} darts (games and training). One day off per week doesn’t break the streak.','Zielt all Dag mat mindestens {0} Darts (Spiller an Trainingen). Ee fräien Dag pro Woch brécht d’Serie net.'],
