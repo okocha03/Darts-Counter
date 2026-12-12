@@ -706,6 +706,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 #train .score .big,#train:has(.tr-padwrap) .score .big,#train:has(.tr-actions.xl) .score .big,#app .score .big{font-size:clamp(56px,10vh,96px)}
 #train .tile .v,#train:has(.tr-padwrap) .tile .v,#app .tile .v{font-size:clamp(22px,4vh,34px)}
 #train .tr-target b{font-size:clamp(20px,3.1vh,26px)}
+#train .tr-target b.tbig{display:block;font-size:clamp(60px,12vh,110px);line-height:1;color:var(--amber);margin:2px 0 4px}
 #mStatsLive .det{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 4px}
 #mStatsLive .det div{background:var(--board);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 #mStatsLive .det small{display:block;font-size:12px;color:var(--mute)}
@@ -2687,6 +2688,7 @@ function botVisit(rest,DO,A){
   function tile(k,v,main){return '<div class="tile'+(main?' main':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
   function runFresh(){return !!run&&!run.done&&!(run.kind==='cricket'?(run.turns.length||run.cur.length):(run.seq.length||(run.hc&&run.hc.length)));}
   function renderTrain(){
+    try{$('trBack').textContent=planRet?'Zurück zu Training heute':'Zur Startseite';}catch(e){}
     if(!run)return;
     var bobs=run.kind==='bobs';
     var atc=run.kind==='atc';
@@ -2722,10 +2724,10 @@ function botVisit(rest,DO,A){
       }).join(''));
     }else if(atc){
       var ac=atcCalc(run);
-      $('trBigLabel').textContent=paused()?'Pausiert':(run.limit?'Restzeit':'Zeit');
+      $('trBigLabel').textContent=run.done?'Zeit':paused()?'Pausiert':(run.limit?'Restzeit':'Zeit');
       $('trBigRight').textContent=ATC[run.variant].name;
-      big.textContent=clockText();
-      $('trTarget').innerHTML=run.done?'':'<b>'+atcLabel(run.variant,ac.hits)+'</b>'+ac.hits+' von '+ac.end+' geschafft'+(ac.hits+1<ac.end?' · danach '+atcLabel(run.variant,ac.hits+1):' · letztes Feld');
+      big.textContent=run.done?mmssF(run.acc||0):clockText();
+      $('trTarget').innerHTML=run.done?'':'<b class="tbig">'+atcLabel(run.variant,ac.hits)+'</b>'+ac.hits+' von '+ac.end+' geschafft'+(ac.hits+1<ac.end?' · danach '+atcLabel(run.variant,ac.hits+1):' · letztes Feld');
       var ak='atc:'+run.variant;
       $('trStats').innerHTML=tile('Quote',fmtPct(ac.rate),true)+tile('Felder',ac.hits+'/'+ac.end)+tile('Darts',fmt(ac.att))+tile('Rekord',fmtBest(ak,trainBest(ak)));
       if(paused()){
@@ -3826,7 +3828,7 @@ function botVisit(rest,DO,A){
         '<div class="pc-kp"><div class="pc-k"><small>Quote</small><b>'+(R.n?Math.round(R.h/R.n*100):0)+' %</b></div><div class="pc-k"><small>Zu tief</small><b>'+(R.n-R.h?Math.round(R.s/(R.n-R.h)*100):0)+' %</b></div><div class="pc-k"><small>Draussen</small><b>'+(R.n-R.h?Math.round(R.o/(R.n-R.h)*100):0)+' %</b></div></div>'+
         '<div class="pc-sec" style="margin:4px 0 0">Alle Doppel · schwächste zuerst</div>'+(dbList(R.f,99)||'<p class="hint" style="margin:0">Noch keine Würfe.</p>')+
         '<p class="hint" style="margin:0">Zu tief und Draussen zählen nur die Darts daneben. Die Liste oben gilt für dieses Training, im Player Center siehst du alle Doppel zusammen.</p>'+
-        '<div class="sheet-actions" style="margin-top:0"><button class="btn" type="button" id="dbHome">Zur Startseite</button><button class="btn primary" type="button" id="dbWeak">Schwächste 5 üben</button></div>';
+        '<div class="sheet-actions" style="margin-top:0"><button class="btn" type="button" id="dbHome">'+(planRet?'Zurück zu Training heute':'Zur Startseite')+'</button><button class="btn primary" type="button" id="dbWeak">Schwächste 5 üben</button></div>';
     }
     b.innerHTML=h;
   }
@@ -6497,6 +6499,7 @@ function botVisit(rest,DO,A){
 'Best of {0} Sets, Best of {1} Leg':['Best of {0} sets, best of {1} leg','Best of {0} sets, best of {1} leg','Best of {0} Sets, Best of {1} Leg'],
 'Best of {0} Sets, Best of {1} Legs':['Best of {0} sets, best of {1} legs','Best of {0} sets, best of {1} legs','Best of {0} Sets, Best of {1} Legs'],
 'Zur Startseite':['Accueil','Home','Op d\'Startsäit'],
+'Zurück zu Training heute':['Retour à l’entraînement du jour','Back to today’s training','Zréck op Training haut'],
 'Revanche':['Revanche','Rematch','Revanche'],
 'Pause':['Pause','Pause','Paus'],
 'Pausiert':['En pause','Paused','Pauséiert'],
