@@ -2722,7 +2722,7 @@ function botVisit(rest,DO,A){
       }).join(''));
     }else if(atc){
       var ac=atcCalc(run);
-      $('trBigLabel').textContent=paused()?'Pausiert':'Zeit';
+      $('trBigLabel').textContent=paused()?'Pausiert':(run.limit?'Restzeit':'Zeit');
       $('trBigRight').textContent=ATC[run.variant].name;
       big.textContent=clockText();
       $('trTarget').innerHTML=run.done?'':'<b>'+atcLabel(run.variant,ac.hits)+'</b>'+ac.hits+' von '+ac.end+' geschafft'+(ac.hits+1<ac.end?' · danach '+atcLabel(run.variant,ac.hits+1):' · letztes Feld');
@@ -2792,6 +2792,7 @@ function botVisit(rest,DO,A){
   $('trBack').addEventListener('click',function(){run=null;closeTrain();showHome();});
   /* Optionen: nur vor dem ersten Wurf, verwirft die frische Runde und öffnet die Einstellungen */
   $('trOpts').addEventListener('click',function(){
+    if(planRet&&run){if(!run.done&&!runFresh()){if(timed(run))pauseRun();saveRun();}else{run=null;saveRun();}run=null;closeTrain();showHome();return;}
     if(!run){closeTrain();showHome();return;}
     if(run.done){run=null;closeTrain();showHome();return;}
     if(!runFresh()){
@@ -2804,7 +2805,8 @@ function botVisit(rest,DO,A){
     if(k==='bull'||k==='k170'||k==='c40'||k==='ton'||k==='drec'){showHome();return;}
     if(MS_GAMES[k])openMatchSetup(k);else{showHome();openSetupFor(k);fromHome=true;}
   });
-  $('trAgain').addEventListener('click',function(){startRun(run.kind,run.kind==='atc'?run.variant:run.kind==='k121'?(run.stay?'stay':'fall'):run.kind==='xlim'?{start:run.start,lim:run.lim}:run.kind==='rco'?{r:RCO_R.findIndex(function(g){return g[0]===run.lo&&g[1]===run.hi;}),lim:run.lim,weak:run.weak}:run.kind==='score'?run.target:run.kind==='cricket'?{mode:run.mode,avg:run.botAvg}:run.chId);});
+  $('trAgain').addEventListener('click',function(){var pl=run&&run.plan?run.limit:0;trAgainGo();if(pl&&run){run.limit=pl;run.plan=1;saveRun();renderTrain();}});
+  function trAgainGo(){startRun(run.kind,run.kind==='atc'?run.variant:run.kind==='k121'?(run.stay?'stay':'fall'):run.kind==='xlim'?{start:run.start,lim:run.lim}:run.kind==='rco'?{r:RCO_R.findIndex(function(g){return g[0]===run.lo&&g[1]===run.hi;}),lim:run.lim,weak:run.weak}:run.kind==='score'?run.target:run.kind==='cricket'?{mode:run.mode,avg:run.botAvg}:run.chId);}
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&run&&!run.done&&timed(run)&&!paused())requestWake();
   });
@@ -3720,6 +3722,7 @@ function botVisit(rest,DO,A){
     $('home').hidden=false;
     /* zurück auf die Höhe, auf der man eine Kachel angetippt hat */
     $('home').scrollTop=homeY;
+    if(planRet){planRet=false;evSt={view:'list',type:'plan',id:null,day:null};evShow();}
   }
   var homeY=0;
   function hideHome(){$('home').hidden=true;render();}
@@ -3934,7 +3937,7 @@ function botVisit(rest,DO,A){
   }
   function plBuild(){
     var D=plData(), st=[], why=[], tg=hist.targetAvg;
-    st.push({k:'atc',t:'Aufwärmen',s:'Around the Clock · etwa 5 Min.',atc:'any'});
+    st.push({k:'atc',t:'Aufwärmen',s:'Around the Clock · 5 Min. Timer',atc:'any'});
     var dblWeak=D.dq==null||D.dq<0.30, coWeak=D.co!=null&&D.co<0.25, scWeak=(D.avg!=null&&tg!=null&&D.avg<tg)||(D.t100!=null&&D.t100<0.15);
     if(D.dq!=null)why.push('Doppelquote 14 Tage '+fmtPct(D.dq*100)+(dblWeak?' (Ziel 30 %)':''));
     if(D.co!=null)why.push('Checkout 41–120: '+fmtPct(D.co*100));
@@ -3979,16 +3982,13 @@ function botVisit(rest,DO,A){
     h+='<button class="btn" type="button" id="plNew">Plan neu zusammenstellen</button>';
     return h;
   }
+  var planRet=false;
   function planGo(i){
     var o=plToday(), x=o.plan.steps[i];if(!x)return;
-    $('evView').hidden=true;
-    if(x.k==='dbl'){dbSet.order='own';dbSet.sel=x.w.slice();dbSet.per=9;dbSetSave();dbOpen();return;}
-    if(x.k==='atc'){hist.lastAtc=x.atc||'any';saveHist();openMatchSetup('atc');return;}
-    if(x.k==='bobs'){openMatchSetup('bobs');return;}
-    if(x.xl)hist.lastXl={start:x.xl.start,lim:x.xl.lim};
-    if(x.rco)hist.lastRco={r:x.rco.r,lim:x.rco.lim,weak:!!x.rco.weak};
-    if(x.sc)hist.lastScore=x.sc;
-    saveHist();showHome();openSetupFor(x.k);fromHome=true;
+    $('evView').hidden=true;$('home').hidden=true;fromHome=false;planRet=true;
+    if(x.k==='dbl'){dbSet.order='own';dbSet.sel=x.w.slice();dbSet.per=9;dbSetSave();dbOpen();if(!DB||DB.done)dbStart(x.w.slice());return;}
+    if(x.k==='atc'){startRun('atc',x.atc||'any');run.limit=300;run.plan=1;saveRun();renderTrain();return;}
+    startRun(x.k,x.xl?{start:x.xl.start,lim:x.xl.lim}:x.rco?{r:x.rco.r,lim:x.rco.lim,weak:!!x.rco.weak}:x.sc?x.sc:undefined);
   }
   function planSub(){try{var c=plCheck();$('planSub').textContent=c.n>=c.all?'Heute erledigt ✓':c.n?c.n+' von '+c.all+' erledigt':'Plan aus deinen Schwächen';}catch(e){}}
   /* Jeder gegen jeden (Kreis-Methode) */
@@ -6228,7 +6228,7 @@ function botVisit(rest,DO,A){
 '{0} von {1} erledigt · etwa {2} Min.':['{0} sur {1} faits · env. {2} min','{0} of {1} done · about {2} min','{0} vu {1} gemaach · ongeféier {2} Min.'],
 'Heute':['Aujourd’hui','Today','Haut'],
 'Aufwärmen':['Échauffement','Warm-up','Opwiermen'],
-'Around the Clock · etwa {0} Min.':['Around the Clock · env. {0} min','Around the Clock · about {0} min','Around the Clock · ongeféier {0} Min.'],
+'Around the Clock · {0} Min. Timer':['Around the Clock · minuteur {0} min','Around the Clock · {0} min timer','Around the Clock · {0} Min. Timer'],
 'Unter Druck':['Sous pression','Under pressure','Ënner Drock'],
 'Wochentest':['Test de la semaine','Weekly test','Wochentest'],
 'Bob\'s 27, einmal pro Woche':['Bob\'s 27, une fois par semaine','Bob\'s 27, once a week','Bob\'s 27, eemol pro Woch'],
