@@ -2687,7 +2687,13 @@ function botVisit(rest,DO,A){
   function kdSum(r){var h=0,a=0;(r.dd||[]).forEach(function(d,i){var v=r.seq[i];if(v==null)return;if(v>0){a+=Math.min(d,v-1)+1;h++;}else a+=d;});return {h:h,a:a};}
   function tile(k,v,main){return '<div class="tile'+(main?' main':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
   function runFresh(){return !!run&&!run.done&&!(run.kind==='cricket'?(run.turns.length||run.cur.length):(run.seq.length||(run.hc&&run.hc.length)));}
+  function capDone(r){if(!r||!r.cap)return null;if(r.kind==='xlim'||r.kind==='rco')return xlCalc(r).legs.length;if(r.kind==='c40')return r.seq.length;return null;}
   function renderTrain(){
+    if(run&&!run.done&&run.cap){var cd=capDone(run);if(cd!=null&&cd>=run.cap&&run.pend==null){finishRun(false);return;}}
+    renderTrain0();
+    if(run&&run.cap){var c2=capDone(run);if(c2!=null)try{$('trBigRight').textContent=(run.kind==='xlim'?'Leg ':'Zahl ')+Math.min(run.cap,run.done?c2:c2+1)+' von '+run.cap;}catch(e){}}
+  }
+  function renderTrain0(){
     try{$('trBack').textContent=planRet?'Zurück zu Training heute':'Zur Startseite';}catch(e){}
     if(!run)return;
     var bobs=run.kind==='bobs';
@@ -2807,7 +2813,7 @@ function botVisit(rest,DO,A){
     if(k==='bull'||k==='k170'||k==='c40'||k==='ton'||k==='drec'){showHome();return;}
     if(MS_GAMES[k])openMatchSetup(k);else{showHome();openSetupFor(k);fromHome=true;}
   });
-  $('trAgain').addEventListener('click',function(){var pl=run&&run.plan?run.limit:0;trAgainGo();if(pl&&run){run.limit=pl;run.plan=1;saveRun();renderTrain();}});
+  $('trAgain').addEventListener('click',function(){var pl=run&&run.plan?run.limit:0, pc=run&&run.plan?run.cap:0;trAgainGo();if((pl||pc)&&run){if(pl)run.limit=pl;if(pc)run.cap=pc;run.plan=1;saveRun();renderTrain();}});
   function trAgainGo(){startRun(run.kind,run.kind==='atc'?run.variant:run.kind==='k121'?(run.stay?'stay':'fall'):run.kind==='xlim'?{start:run.start,lim:run.lim}:run.kind==='rco'?{r:RCO_R.findIndex(function(g){return g[0]===run.lo&&g[1]===run.hi;}),lim:run.lim,weak:run.weak}:run.kind==='score'?run.target:run.kind==='cricket'?{mode:run.mode,avg:run.botAvg}:run.chId);}
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&run&&!run.done&&timed(run)&&!paused())requestWake();
@@ -3939,25 +3945,25 @@ function botVisit(rest,DO,A){
   }
   function plBuild(){
     var D=plData(), st=[], why=[], tg=hist.targetAvg;
-    st.push({k:'atc',t:'Aufwärmen',s:'Around the Clock · 5 Min. Timer',atc:'any'});
+    st.push({k:'atc',t:'Aufwärmen',s:'Around the Clock · 5 Min. Timer',atc:'any',min:5});
     var dblWeak=D.dq==null||D.dq<0.30, coWeak=D.co!=null&&D.co<0.25, scWeak=(D.avg!=null&&tg!=null&&D.avg<tg)||(D.t100!=null&&D.t100<0.15);
     if(D.dq!=null)why.push('Doppelquote 14 Tage '+fmtPct(D.dq*100)+(dblWeak?' (Ziel 30 %)':''));
     if(D.co!=null)why.push('Checkout 41–120: '+fmtPct(D.co*100));
     if(D.avg!=null)why.push('Ø '+fmtAvg(D.avg)+(tg!=null?' (Ziel '+fmtAvg(tg)+')':''));
     var main=[];
-    if(dblWeak)main.push({k:'dbl',t:'Doppel',s:'',w:dbWeak(3)});
-    if(coWeak)main.push({k:'c40',t:'Catch 40',s:'61 bis 100 in höchstens 6 Darts'});
-    if(scWeak)main.push(new Date().getDay()%2?{k:'ton',t:'Ton Machine',s:'10 Aufnahmen, so viele 100+ wie möglich'}:{k:'score',t:'99 Darts',s:'Auf die T20, jedes Feld zählt',sc:'T20'});
-    var fill=[{k:'rco',t:'Zufalls-Checkout',s:'41–80 in 6 Darts',rco:{r:1,lim:6,weak:true}},{k:'dbl',t:'Doppel',s:'',w:dbWeak(3)},{k:'ton',t:'Ton Machine',s:'10 Aufnahmen, so viele 100+ wie möglich'},{k:'c40',t:'Catch 40',s:'61 bis 100 in höchstens 6 Darts'}];
+    if(dblWeak)main.push({k:'dbl',t:'Doppel',s:'',w:dbWeak(3),min:5});
+    if(coWeak)main.push({k:'c40',t:'Catch 40',s:'20 Zahlen (61–80) · je höchstens 6 Darts',cap:20,min:8});
+    if(scWeak)main.push(new Date().getDay()%2?{k:'ton',t:'Ton Machine',s:'10 Aufnahmen · so viele 100+ wie möglich',min:3}:{k:'score',t:'99 Darts',s:'99 Darts (33 Aufnahmen) auf die T20 · jedes Feld zählt',sc:'T20',min:6});
+    var fill=[{k:'rco',t:'Zufalls-Checkout',s:'10 Zahlen (41–80) · je höchstens 6 Darts',rco:{r:1,lim:6,weak:true},cap:10,min:6},{k:'dbl',t:'Doppel',s:'',w:dbWeak(3),min:5},{k:'ton',t:'Ton Machine',s:'10 Aufnahmen · so viele 100+ wie möglich',min:3},{k:'c40',t:'Catch 40',s:'20 Zahlen (61–80) · je höchstens 6 Darts',cap:20,min:8}];
     for(var i=0;main.length<2&&i<fill.length;i++)if(!main.some(function(m){return m.k===fill[i].k;}))main.push(fill[i]);
-    main.slice(0,2).forEach(function(m){if(m.k==='dbl')m.s=m.w.join(' · ')+' · je 9 Darts';st.push(m);});
-    st.push(coWeak||dblWeak?{k:'xlim',t:'Unter Druck',s:'X01 Limit: 170 in 9 Darts',xl:{start:170,lim:9}}:{k:'xlim',t:'Unter Druck',s:'X01 Limit: 501 in 21 Darts',xl:{start:501,lim:21}});
+    main.slice(0,2).forEach(function(m){if(m.k==='dbl')m.s='3 Felder ('+m.w.join(', ')+') · je 9 Darts';st.push(m);});
+    st.push(coWeak||dblWeak?{k:'xlim',t:'Unter Druck',s:'X01 Limit · 5 Legs 170 in höchstens 9 Darts',xl:{start:170,lim:9},cap:5,min:5}:{k:'xlim',t:'Unter Druck',s:'X01 Limit · 5 Legs 501 in höchstens 21 Darts',xl:{start:501,lim:21},cap:5,min:10});
     var ws=plWeekStart(), test=hist.training.some(function(r){return r.kind==='bobs'&&r.startedAt>=ws;})||hist.games.some(function(g){return g.game==='bobs'&&g.startedAt>=ws;});
-    if(!test)st.push({k:'bobs',t:'Wochentest',s:"Bob's 27, einmal pro Woche"});
+    if(!test)st.push({k:'bobs',t:'Wochentest',s:"Bob's 27 · 21 Runden, einmal pro Woche",min:7});
     if(!why.length)why.push('Noch wenig Daten aus den letzten 14 Tagen, darum ein ausgewogener Plan. Er passt sich an, sobald du mehr spielst.');
-    return {day:dayKey(),at:Date.now(),steps:st,why:why};
+    return {v:2,day:dayKey(),at:Date.now(),steps:st,why:why};
   }
-  function plToday(){var o=plLoad();if(!o.plan||o.plan.day!==dayKey()){o.plan=plBuild();plSave(o);}return o;}
+  function plToday(){var o=plLoad();if(!o.plan||o.plan.day!==dayKey()||o.plan.v!==2){var old=o.plan;o.plan=plBuild();if(old&&old.day===o.plan.day)o.plan.at=old.at;plSave(o);}return o;}
   function plDone(stp,at){
     return hist.training.some(function(r){return r.kind===stp.k&&r.startedAt>=at;})||hist.games.some(function(g){return g.game===stp.k&&g.startedAt>=at;});
   }
@@ -3976,8 +3982,9 @@ function botVisit(rest,DO,A){
     var c=plCheck(), o=c.o, P=o.plan, h='', DN=['Mo','Di','Mi','Do','Fr','Sa','So'], ws=plWeekStart();
     $('evKick').textContent='Training';$('evTitle').textContent='Heute';
     h+='<section class="ms-card"><span class="field-label">Diese Woche</span><div class="pl-wk">'+DN.map(function(n,i){var k=dayKey(ws+i*864e5+43200000);return '<span class="'+(o.days[k]?'on':k===P.day?'td':'')+'"><i>'+(o.days[k]?'✓':'')+'</i>'+n+'</span>';}).join('')+'</div></section>';
-    h+='<div class="ev-list">'+P.steps.map(function(x,i){var ok=plDone(x,P.at);return '<button type="button" class="pl-st'+(ok?' ok':'')+'" data-pls="'+i+'"><span class="no">'+(ok?'✓':i+1)+'</span><span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></span><span class="go">'+(ok?'nochmal':'Start ›')+'</span></button>';}).join('')+'</div>';
-    h+='<p class="hint" style="margin:0">'+c.n+' von '+c.all+' erledigt · etwa 25 Min.</p>';
+    h+='<div class="ev-list">'+P.steps.map(function(x,i){var ok=plDone(x,P.at);return '<button type="button" class="pl-st'+(ok?' ok':'')+'" data-pls="'+i+'"><span class="no">'+(ok?'✓':i+1)+'</span><span><b>'+esc(x.t)+' <span style="color:var(--mute);font-weight:500;font-size:13px">· ca. '+(x.min||5)+' Min.</span></b><small>'+esc(x.s)+'</small></span><span class="go">'+(ok?'nochmal':'Start ›')+'</span></button>';}).join('')+'</div>';
+    var mins=P.steps.reduce(function(a,x){return a+(x.min||5);},0);
+    h+='<p class="hint" style="margin:0">'+c.n+' von '+c.all+' erledigt · etwa '+mins+' Min.</p>';
     h+='<div class="pl-why">Warum: '+esc(P.why.join(' · '))+'</div>';
     var B=plBobs();
     h+='<div class="pl-why">Wochentest Bob\'s 27: '+(B.a!=null?'diese Woche '+B.a:'diese Woche noch offen')+(B.b!=null?' · letzte Woche '+B.b:'')+(B.c!=null?' · davor '+B.c:'')+(B.a!=null&&B.b!=null?(B.a>B.b?' ↑':B.a<B.b?' ↓':' ='):'')+'</div>';
@@ -3991,6 +3998,7 @@ function botVisit(rest,DO,A){
     if(x.k==='dbl'){dbSet.order='own';dbSet.sel=x.w.slice();dbSet.per=9;dbSetSave();dbOpen();if(!DB||DB.done)dbStart(x.w.slice());return;}
     if(x.k==='atc'){startRun('atc',x.atc||'any');run.limit=300;run.plan=1;saveRun();renderTrain();return;}
     startRun(x.k,x.xl?{start:x.xl.start,lim:x.xl.lim}:x.rco?{r:x.rco.r,lim:x.rco.lim,weak:!!x.rco.weak}:x.sc?x.sc:undefined);
+    if(x.cap&&run){run.cap=x.cap;run.plan=1;saveRun();renderTrain();}
   }
   function planSub(){try{var c=plCheck();$('planSub').textContent=c.n>=c.all?'Heute erledigt ✓':c.n?c.n+' von '+c.all+' erledigt':'Plan aus deinen Schwächen';}catch(e){}}
   /* Jeder gegen jeden (Kreis-Methode) */
@@ -6223,6 +6231,8 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Leg {0} von {1}':['Leg {0} sur {1}','Leg {0} of {1}','Leg {0} vu {1}'],
+'Zahl {0} von {1}':['Nombre {0} sur {1}','Number {0} of {1}','Zuel {0} vu {1}'],
 'Training heute':['Entraînement du jour','Today’s training','Training haut'],
 'Plan aus deinen Schwächen':['Plan selon tes points faibles','Plan from your weak spots','Plang no denge Schwächten'],
 'Heute erledigt ✓':['Fait aujourd’hui ✓','Done today ✓','Haut fäerdeg ✓'],
