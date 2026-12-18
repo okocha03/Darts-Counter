@@ -2896,7 +2896,7 @@ function botVisit(rest,DO,A){
     if(!keys.length)return h+'<p class="empty-note">Noch keine Daten. Spiel Bob\'s 27, Around the Clock mit „Nur Doppel“ oder ein Double-Out-Spiel, dann siehst du hier deine Quote pro Doppel.</p></div>';
     var rated=keys.filter(function(k){return m[k][1]>=5;});
     rated.sort(function(a,b){return m[b][0]/m[b][1]-m[a][0]/m[a][1];});
-    if(rated.length>=2)h+='<p class="hint">Am besten: <b>'+rated[0]+'</b> ('+pf.format(m[rated[0]][0]/m[rated[0]][1]*100)+' %). Am schwächsten: <b>'+rated[rated.length-1]+'</b> ('+pf.format(m[rated[rated.length-1]][0]/m[rated[rated.length-1]][1]*100)+' %). Gewertet ab 5 Darts.</p>';
+    if(rated.length>=2)h+='<p class="hint">Am besten: <b>'+rated[0]+'</b> ('+pf.format(m[rated[0]][0]/m[rated[0]][1]*100)+' %). <span>Am schwächsten:</span> <b>'+rated[rated.length-1]+'</b> ('+pf.format(m[rated[rated.length-1]][0]/m[rated[rated.length-1]][1]*100)+' %). Gewertet ab 5 Darts.</p>';
     h+='<div class="dbf">'+keys.map(function(k){
       var p=m[k][0]/m[k][1]*100;
       return '<div class="dbf-row"><span class="dbf-k">'+k+'</span><span class="dbf-bar"><i style="width:'+Math.max(2,p).toFixed(1)+'%"></i></span><span class="dbf-v">'+pf.format(p)+' %</span><span class="dbf-n">'+m[k][0]+'/'+m[k][1]+'</span></div>';
@@ -3718,7 +3718,7 @@ function botVisit(rest,DO,A){
     if(lr&&!lr.done)$('homeTrainSub').textContent=trainName(lr);
     var lm=mLoad();
     $('homeMatch').hidden=!(lm&&!lm.done);
-    if(lm&&!lm.done)$('homeMatchSub').textContent=(lm.game&&lm.game!=='x01'?MODE_NAMES[lm.game]+': ':'')+lm.ps.map(function(p){return p.bot?'Bot':p.name;}).join(' gegen ');
+    if(lm&&!lm.done)$('homeMatchSub').textContent=(lm.game&&lm.game!=='x01'?MODE_NAMES[lm.game]+': ':'')+lm.ps.map(function(p){return p.bot?'Bot':p.name;}).join(evVs());
     renderWeek();
     var n=players.list.length;
     $('homePCav').innerHTML=players.list.slice(0,4).map(function(pl,i){return '<i style="background:'+pcColor(i)+'">'+esc((pl.name.trim().charAt(0)||'?').toUpperCase())+'</i>';}).join('');
@@ -3818,7 +3818,7 @@ function botVisit(rest,DO,A){
         [['seq','D1 bis D20 und Bull'],['rand','Zufällig'],['weak','Nur meine schwächsten 5'],['own','Eigene Auswahl']].map(function(o){return '<button type="button" data-dbo="'+o[0]+'" aria-pressed="'+(dbSet.order===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'+
         (dbSet.order==='own'?'<span class="field-label" style="margin-top:12px">Welche Doppel?</span><div class="db-sel">'+DB_ALL.map(function(k){return '<button type="button" data-dbs="'+k+'" aria-pressed="'+(dbSet.sel.indexOf(k)>=0)+'">'+(k==='Bull'?'B':k.slice(1))+'</button>';}).join('')+'</div>':'')+
         '<span class="field-label" style="margin-top:12px">Darts pro Doppel</span><div class="pick" style="margin:0">'+[3,6,9].map(function(n){return '<button type="button" data-dbp="'+n+'" aria-pressed="'+(dbSet.per===n)+'">'+n+' Darts</button>';}).join('')+'</div>'+
-        '<p class="ms-note">'+(dbSet.order==='own'?(dbSet.sel.length?'Du übst: '+DB_ALL.filter(function(k){return dbSet.sel.indexOf(k)>=0;}).join(', ')+'.':'Tippe die Doppel an, die du üben willst.'):dbSet.order==='weak'?'Die App nimmt deine 5 schwächsten Doppel aus Training und Matches: '+dbWeak(5).join(', ')+'.':'Pro Dart tippst du an, ob er im Doppel, zu weit innen (Single) oder draussen (Out) war.')+'</p></section>'+
+        '<p class="ms-note">'+(dbSet.order==='own'?(dbSet.sel.length?'<span>Du übst:</span> '+DB_ALL.filter(function(k){return dbSet.sel.indexOf(k)>=0;}).join(', ')+'.':'Tippe die Doppel an, die du üben willst.'):dbSet.order==='weak'?'Die App nimmt deine 5 schwächsten Doppel aus Training und Matches: '+dbWeak(5).join(', ')+'.':'Pro Dart tippst du an, ob er im Doppel, zu weit innen (Single) oder draussen (Out) war.')+'</p></section>'+
         '<button class="btn primary ms-go" type="button" id="dbGo"'+(dbSet.order==='own'&&!dbSet.sel.length?' disabled':'')+'>Training starten</button>';
     }else if(!DB.done){
       var ps=dbPos(), k=DB.fields[ps.fi], dots='';
@@ -3914,7 +3914,7 @@ function botVisit(rest,DO,A){
     var h='', c=cupOf(pid), run=cupRun(pid);
     $('evKick').textContent='Gegen Bots';$('evTitle').textContent='Bot-Cup';
     if(players.list.length>1)h+='<section class="ms-card"><span class="field-label">Spieler</span><div class="pick" style="margin:0">'+players.list.map(function(pl){return '<button type="button" data-cupp="'+pl.id+'" aria-pressed="'+(pl.id===pid)+'">'+esc(pl.name)+'</button>';}).join('')+'</div></section>';
-    if(run)h+='<button class="btn primary ms-go" type="button" data-evo="'+run.id+'">Weiter: '+esc(run.name)+'</button>';
+    if(run)h+='<button class="btn primary ms-go" type="button" data-evo="'+run.id+'"><span>Weiter:</span> <span>'+esc(run.name)+'</span></button>';
     h+='<div class="ev-list">'+CUP_DEF.map(function(D,k){
       var op=cupOpen(pid,k), w=c.won[k], b=c.best[k]||0;
       var sub='Bots Ø '+D.lo+'–'+D.hi+' · 501 · Best of '+(D.l*2-1)+(w?' · gewonnen: '+w+'×':b?' · bisher: '+cupStage(b):'');
@@ -3956,7 +3956,7 @@ function botVisit(rest,DO,A){
     if(scWeak)main.push(new Date().getDay()%2?{k:'ton',t:'Ton Machine',s:'10 Aufnahmen · so viele 100+ wie möglich',min:3}:{k:'score',t:'99 Darts',s:'99 Darts (33 Aufnahmen) auf die T20 · jedes Feld zählt',sc:'T20',min:6});
     var fill=[{k:'rco',t:'Zufalls-Checkout',s:'10 Zahlen (41–80) · je höchstens 6 Darts',rco:{r:1,lim:6,weak:true},cap:10,min:6},{k:'dbl',t:'Doppel',s:'',w:dbWeak(3),min:5},{k:'ton',t:'Ton Machine',s:'10 Aufnahmen · so viele 100+ wie möglich',min:3},{k:'c40',t:'Catch 40',s:'20 Zahlen (61–80) · je höchstens 6 Darts',cap:20,min:8}];
     for(var i=0;main.length<2&&i<fill.length;i++)if(!main.some(function(m){return m.k===fill[i].k;}))main.push(fill[i]);
-    main.slice(0,2).forEach(function(m){if(m.k==='dbl')m.s='3 Felder ('+m.w.join(', ')+') · je 9 Darts';st.push(m);});
+    main.slice(0,2).forEach(function(m){if(m.k==='dbl'){m.s='3 Felder · je 9 Darts';m.f=m.w.join(' · ');}st.push(m);});
     st.push(coWeak||dblWeak?{k:'xlim',t:'Unter Druck',s:'X01 Limit · 5 Legs 170 in höchstens 9 Darts',xl:{start:170,lim:9},cap:5,min:5}:{k:'xlim',t:'Unter Druck',s:'X01 Limit · 5 Legs 501 in höchstens 21 Darts',xl:{start:501,lim:21},cap:5,min:10});
     var ws=plWeekStart(), test=hist.training.some(function(r){return r.kind==='bobs'&&r.startedAt>=ws;})||hist.games.some(function(g){return g.game==='bobs'&&g.startedAt>=ws;});
     if(!test)st.push({k:'bobs',t:'Wochentest',s:"Bob's 27 · 21 Runden, einmal pro Woche",min:7});
@@ -3982,12 +3982,12 @@ function botVisit(rest,DO,A){
     var c=plCheck(), o=c.o, P=o.plan, h='', DN=['Mo','Di','Mi','Do','Fr','Sa','So'], ws=plWeekStart();
     $('evKick').textContent='Training';$('evTitle').textContent='Heute';
     h+='<section class="ms-card"><span class="field-label">Diese Woche</span><div class="pl-wk">'+DN.map(function(n,i){var k=dayKey(ws+i*864e5+43200000);return '<span class="'+(o.days[k]?'on':k===P.day?'td':'')+'"><i>'+(o.days[k]?'✓':'')+'</i>'+n+'</span>';}).join('')+'</div></section>';
-    h+='<div class="ev-list">'+P.steps.map(function(x,i){var ok=plDone(x,P.at);return '<button type="button" class="pl-st'+(ok?' ok':'')+'" data-pls="'+i+'"><span class="no">'+(ok?'✓':i+1)+'</span><span><b>'+esc(x.t)+' <span style="color:var(--mute);font-weight:500;font-size:13px">· ca. '+(x.min||5)+' Min.</span></b><small>'+esc(x.s)+'</small></span><span class="go">'+(ok?'nochmal':'Start ›')+'</span></button>';}).join('')+'</div>';
+    h+='<div class="ev-list">'+P.steps.map(function(x,i){var ok=plDone(x,P.at);return '<button type="button" class="pl-st'+(ok?' ok':'')+'" data-pls="'+i+'"><span class="no">'+(ok?'✓':i+1)+'</span><span><b>'+esc(x.t)+' <span style="color:var(--mute);font-weight:500;font-size:13px">· ca. '+(x.min||5)+' Min.</span></b><small><span>'+esc(x.s)+'</span>'+(x.f?' · <span data-noi18n>'+esc(x.f)+'</span>':x.k==='dbl'&&x.w?' · <span data-noi18n>'+esc(x.w.join(' · '))+'</span>':'')+'</small></span><span class="go">'+(ok?'nochmal':'Start ›')+'</span></button>';}).join('')+'</div>';
     var mins=P.steps.reduce(function(a,x){return a+(x.min||5);},0);
     h+='<p class="hint" style="margin:0">'+c.n+' von '+c.all+' erledigt · etwa '+mins+' Min.</p>';
-    h+='<div class="pl-why">Warum: '+esc(P.why.join(' · '))+'</div>';
+    h+='<div class="pl-why"><span>Warum:</span> '+P.why.map(function(w){return '<span>'+esc(w)+'</span>';}).join(' · ')+'</div>';
     var B=plBobs();
-    h+='<div class="pl-why">Wochentest Bob\'s 27: '+(B.a!=null?'diese Woche '+B.a:'diese Woche noch offen')+(B.b!=null?' · letzte Woche '+B.b:'')+(B.c!=null?' · davor '+B.c:'')+(B.a!=null&&B.b!=null?(B.a>B.b?' ↑':B.a<B.b?' ↓':' ='):'')+'</div>';
+    h+='<div class="pl-why"><span>Wochentest Bob\'s 27:</span> <span>'+(B.a!=null?'diese Woche '+B.a:'diese Woche noch offen')+'</span>'+(B.b!=null?' · <span>letzte Woche '+B.b+'</span>':'')+(B.c!=null?' · <span>davor '+B.c+'</span>':'')+(B.a!=null&&B.b!=null?(B.a>B.b?' ↑':B.a<B.b?' ↓':' ='):'')+'</div>';
     h+='<button class="btn" type="button" id="plNew">Plan neu zusammenstellen</button>';
     return h;
   }
@@ -4122,7 +4122,7 @@ function botVisit(rest,DO,A){
         h+='</div>';
       }
       h+='</div></div>';
-      if(nx)h+='<button class="btn primary ms-go" type="button" data-evp="'+nx.join(',')+'">'+(e.cup?'Dein Spiel: ':'Als Nächstes: ')+esc(evRefLabel(e,nx))+'</button>';
+      if(nx)h+='<button class="btn primary ms-go" type="button" data-evp="'+nx.join(',')+'">'+(e.cup?'<span>Dein Spiel:</span> ':'<span>Als Nächstes:</span> ')+'<span>'+esc(evRefLabel(e,nx))+'</span>'+'</button>';
       if(e.cup&&e.done)h+='<button class="btn primary ms-go" type="button" id="cupList">Zur Cup-Übersicht</button>';
     }else if(e.mode==='solo'){
       h+='<div class="pc-sec" style="margin:4px 0 0">Tabelle</div>'+evSoloTable(e);
@@ -6231,6 +6231,55 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'bis {0}':['jusqu\'à {0}','up to {0}','bis {0}'],
+'{0} von {1} Darts':['{0} fléchettes sur {1}','{0} of {1} darts','{0} vu {1} Darts'],
+'{0} von {1} getroffen':['{0} touchés sur {1}','{0} of {1} hit','{0} vu {1} getraff'],
+'Darts für die ganze Runde (weniger ist besser)':['Fléchettes pour tout le tour (moins c\'est mieux)','Darts for the whole round (fewer is better)','Darts fir déi ganz Ronn (manner ass besser)'],
+'Triff der Reihe nach {0} bis {1}.':['Touche dans l\'ordre du {0} au {1}.','Hit {0} to {1} in order.','Treff der Rei no {0} bis {1}.'],
+'Am schwächsten:':['Au pire :','Weakest:','Am schwächsten:'],
+'{0} × 100+ von {1}':['{0} × 100+ sur {1}','{0} × 100+ of {1}','{0} × 100+ vu {1}'],
+'Du übst:':['Tu t\'entraînes :','You practise:','Du trainéiers:'],
+'Alle Doppel (Training und Matches)':['Tous les doubles (entraînement et matchs)','All doubles (training and matches)','All Duebelen (Training a Matcher)'],
+'100+ Aufnahmen pro Runde':['Volées 100+ par série','100+ visits per round','100+ Opnamen pro Ronn'],
+'Punkte pro Runde (max. 120)':['Points par série (max. 120)','Points per round (max. 120)','Punkten pro Ronn (max. 120)'],
+'Nach Punktestand zu Beginn der Aufnahme.':['Selon le score au début de la volée.','By score at the start of the visit.','No Punktestand um Ufank vun der Opnam.'],
+'Eigener Startwert (2 bis 100.000)':['Valeur de départ libre (2 à 100 000)','Custom start value (2 to 100,000)','Eegene Startwäert (2 bis 100.000)'],
+'Training von John Part: Du checkst der Reihe nach 61, 62, … bis 100, jede Zahl mit höchstens 6 Darts (Double-Out).':['Entraînement de John Part : tu finis dans l\'ordre 61, 62, … jusqu\'à 100, chaque nombre en 6 fléchettes au plus (Double-Out).','John Part\'s drill: check out 61, 62, … up to 100 in order, each number in at most 6 darts (double-out).','Training vum John Part: Du checks der Rei no 61, 62, … bis 100, all Zuel mat héchstens 6 Darts (Double-Out).'],
+'In 2 Darts gecheckt gibt 3 Punkte, in 3 Darts 2 Punkte, in 4 bis 6 Darts 1 Punkt (99 in 3 Darts gibt 3 Punkte).':['Fini en 2 fléchettes = 3 points, en 3 = 2 points, en 4 à 6 = 1 point (99 en 3 fléchettes = 3 points).','Checked in 2 darts = 3 points, in 3 darts = 2 points, in 4 to 6 darts = 1 point (99 in 3 darts = 3 points).','An 2 Darts gecheckt gëtt 3 Punkten, an 3 Darts 2 Punkten, an 4 bis 6 Darts 1 Punkt (99 an 3 Darts gëtt 3 Punkten).'],
+'Maximal 120 Punkte.':['120 points au maximum.','120 points at most.','Maximal 120 Punkten.'],
+'Trag pro Zahl ein, wie viele Darts du gebraucht hast.':['Entre pour chaque nombre combien de fléchettes il t\'a fallu.','Enter how many darts each number took.','Dréi pro Zuel an, wéi vill Darts s du gebraucht hues.'],
+'10 Aufnahmen auf die 20 (oder 19).':['10 volées sur le 20 (ou le 19).','10 visits at the 20 (or 19).','10 Opnamen op d\'20 (oder 19).'],
+'Trag pro Aufnahme die Punkte ein.':['Entre les points de chaque volée.','Enter the score of each visit.','Dréi pro Opnam d\'Punkten an.'],
+'Gezählt wird, wie viele Aufnahmen 100 oder mehr haben.':['On compte les volées de 100 ou plus.','It counts how many visits score 100 or more.','Gezielt gëtt, wéi vill Opnamen 100 oder méi hunn.'],
+'Dazu siehst du Ø, 140+ und 180.':['Tu vois aussi la moyenne, les 140+ et les 180.','You also see the average, 140+ and 180.','Dobäi gesäis du Ø, 140+ an 180.'],
+'20 Runden mit je 3 Darts.':['20 séries de 3 fléchettes.','20 rounds of 3 darts.','20 Ronne mat all Kéier 3 Darts.'],
+'Jede Runde startet auf einem geraden Doppel, zum Beispiel D16.':['Chaque série commence sur un double pair (p. ex. D16).','Each round starts on an even double (e.g. D16).','All Ronn fänkt op engem gerueden Duebel un (z. B. D16).'],
+'Triffst du nur das Single, bist du wie im echten Leg auf dem halben Doppel (S16 → D8 → D4).':['Si tu touches seulement le simple, tu passes comme en vrai sur le demi-double (S16 → D8 → D4).','If you only hit the single, you are on half the double, as in a real leg (S16 → D8 → D4).','Treffs du nëmmen de Single, bass du wéi am richtege Leg um hallwen Duebel (S16 → D8 → D4).'],
+'Triffst du das Doppel, ist die Runde gerettet.':['Si tu touches le double, la série est sauvée.','Hit the double and the round is saved.','Treffs du den Duebel, ass d\'Ronn gerett.'],
+'Bei ungeradem Rest oder zu viel ist die Runde verloren.':['Avec un reste impair ou trop de points, la série est perdue.','With an odd score left or too much, the round is lost.','Bei engem ongeraden Rescht oder ze vill ass d\'Ronn verluer.'],
+'10 Aufnahmen · so viele 100+ wie möglich':['10 volées · autant de 100+ que possible','10 visits · as many 100+ as possible','10 Opnamen · sou vill 100+ wéi méiglech'],
+'10 Zahlen (41–80) · je höchstens 6 Darts':['10 nombres (41–80) · 6 fléchettes max. chacun','10 numbers (41–80) · at most 6 darts each','10 Zuelen (41–80) · all héchstens 6 Darts'],
+'20 Zahlen (61–80) · je höchstens 6 Darts':['20 nombres (61–80) · 6 fléchettes max. chacun','20 numbers (61–80) · at most 6 darts each','20 Zuelen (61–80) · all héchstens 6 Darts'],
+'3 Felder · je 9 Darts':['3 cases · 9 fléchettes chacune','3 fields · 9 darts each','3 Felder · all 9 Darts'],
+'X01 Limit · 5 Legs 170 in höchstens 9 Darts':['X01 Limit · 5 legs 170 en 9 fléchettes max.','X01 Limit · 5 legs 170 in at most 9 darts','X01 Limit · 5 Legs 170 an héchstens 9 Darts'],
+'X01 Limit · 5 Legs 501 in höchstens 21 Darts':['X01 Limit · 5 legs 501 en 21 fléchettes max.','X01 Limit · 5 legs 501 in at most 21 darts','X01 Limit · 5 Legs 501 an héchstens 21 Darts'],
+'99 Darts (33 Aufnahmen) auf die T20 · jedes Feld zählt':['99 fléchettes (33 volées) sur le T20 · chaque case compte','99 darts (33 visits) at T20 · every field counts','99 Darts (33 Opnamen) op d\'T20 · all Feld zielt'],
+'Bob\'s 27 · 21 Runden, einmal pro Woche':['Bob\'s 27 · 21 séries, une fois par semaine','Bob\'s 27 · 21 rounds, once a week','Bob\'s 27 · 21 Ronnen, eemol pro Woch'],
+'Around the Clock · 5 Min. Timer':['Around the Clock · minuteur 5 min','Around the Clock · 5 min timer','Around the Clock · 5 Min. Timer'],
+'· ca. {0} Min.':['· env. {0} min','· about {0} min','· ca. {0} Min.'],
+'Warum:':['Pourquoi :','Why:','Firwat:'],
+'Doppelquote 14 Tage {0} %':['Taux de doubles 14 jours {0} %','Double rate 14 days {0} %','Duebelquot 14 Deeg {0} %'],
+'Doppelquote 14 Tage {0} % (Ziel 30 %)':['Taux de doubles 14 jours {0} % (objectif 30 %)','Double rate 14 days {0} % (target 30 %)','Duebelquot 14 Deeg {0} % (Zil 30 %)'],
+'Checkout 41–120: {0} %':['Checkout 41–120 : {0} %','Checkout 41–120: {0} %','Checkout 41–120: {0} %'],
+'Ø {0} (Ziel {1})':['Moy. {0} (objectif {1})','Avg {0} (target {1})','Ø {0} (Zil {1})'],
+'Wochentest Bob\'s 27:':['Test de la semaine Bob\'s 27 :','Weekly test Bob\'s 27:','Wochentest Bob\'s 27:'],
+'diese Woche noch offen':['cette semaine pas encore fait','not done yet this week','dës Woch nach op'],
+'diese Woche {0}':['cette semaine {0}','this week {0}','dës Woch {0}'],
+'letzte Woche {0}':['semaine dernière {0}','last week {0}','lescht Woch {0}'],
+'davor {0}':['avant {0}','before {0}','dovir {0}'],
+'Weiter:':['Continuer :','Continue:','Weider:'],
+'Dein Spiel:':['Ton match :','Your match:','Däi Match:'],
+'Als Nächstes:':['Ensuite :','Next:','Als Nächst:'],
 'Leg {0} von {1}':['Leg {0} sur {1}','Leg {0} of {1}','Leg {0} vu {1}'],
 'Zahl {0} von {1}':['Nombre {0} sur {1}','Number {0} of {1}','Zuel {0} vu {1}'],
 'Training heute':['Entraînement du jour','Today’s training','Training haut'],
@@ -6891,14 +6940,21 @@ function botVisit(rest,DO,A){
 'Fertig.':['Terminé.','Done.','Fäerdeg.']
   };
   var LANGS={de:'Deutsch',fr:'Français',en:'English',lb:'Lëtzebuergesch'}, LIDX={fr:0,en:1,lb:2};
-  var trD=null, trRules=[], trCache={};
+  var trD=null, trRules=[], trCache={}, trAlt={};
   var NUM_RE=/\d+(?:[.,]\d+)*/g;
   function trBuild(){
-    trD=null;trRules=[];trCache={};
+    trD=null;trRules=[];trCache={};trAlt={};
     var ix=LIDX[settings.lang];if(ix==null)return;
     trD={};
     Object.keys(TR).forEach(function(k){
       var v=TR[k][ix];if(v==null)return;trD[k]=v;
+      if(k.indexOf('{N}')<0&&/\d/.test(k.replace(/\{\d+\}/g,''))){
+        var toks=[], nk=k.replace(/\{(\d+)\}|\d+(?:[.,]\d+)*/g,function(m0,ph){toks.push(ph!=null?{ph:ph}:{lit:m0});return '{'+(toks.length-1)+'}';});
+        if(toks.some(function(t){return t.ph!=null;})){
+          var nv=v.replace(/\{(\d+)\}/g,function(m0,j){for(var q=0;q<toks.length;q++)if(toks[q].ph===j)return '{'+q+'}';return m0;});
+          trAlt[nk]={v:nv,lits:toks.map(function(t,q){return t.lit!=null?[q,t.lit]:null;}).filter(Boolean)};
+        }
+      }
       if(k.indexOf('{N}')>=0){
         var parts=k.split(/(\{N\}|\{\d+\})/), names=[], re='^';
         parts.forEach(function(p){
@@ -6922,6 +6978,7 @@ function botVisit(rest,DO,A){
     var nums=[], tpl=c.replace(NUM_RE,function(m){nums.push(m);return '{'+(nums.length-1)+'}';});
     if(nums.length){
       if(trD[tpl]!=null)return trFill(trD[tpl],nums.map(i18nNum));
+      var al=trAlt[tpl];if(al&&al.lits.every(function(l){return nums[l[0]]===l[1];}))return trFill(al.v,nums.map(i18nNum));
       if(tpl==='{0}')return i18nNum(c);
     }
     var i,m,r;
@@ -7179,7 +7236,7 @@ function botVisit(rest,DO,A){
       }else if(draft.mode==='ton'){
         $('trainRules').textContent='10 Aufnahmen auf die 20 (oder 19). Trag pro Aufnahme die Punkte ein. Gezählt wird, wie viele Aufnahmen 100 oder mehr haben. Dazu siehst du Ø, 140+ und 180.';
       }else if(draft.mode==='drec'){
-        $('trainRules').textContent='20 Runden mit je 3 Darts. Jede Runde startet auf einem geraden Doppel (z. B. D16). Triffst du nur das Single, bist du wie im echten Leg auf dem halben Doppel (S16 → D8 → D4). Triffst du das Doppel, ist die Runde gerettet. Bei ungeradem Rest oder zu viel ist die Runde verloren.';
+        $('trainRules').textContent='20 Runden mit je 3 Darts. Jede Runde startet auf einem geraden Doppel, zum Beispiel D16. Triffst du nur das Single, bist du wie im echten Leg auf dem halben Doppel (S16 → D8 → D4). Triffst du das Doppel, ist die Runde gerettet. Bei ungeradem Rest oder zu viel ist die Runde verloren.';
       }else if(draft.mode==='rco'){
         $('trainRules').textContent='Die App zieht eine zufällige Zahl aus deinem Bereich. Du hast 3, 6 oder 9 Darts, um sie zu checken (Double-Out). Trag pro Aufnahme die Punkte ein. Danach kommt sofort die nächste Zahl, so lange du willst. Mit 3 Darts kommen keine Zahlen, die nicht in 3 Darts gehen (z. B. 169). „Schwache zuerst“ bringt öfter Zahlen, die du früher nicht geschafft hast.';
         $('xLabel').textContent='Bereich';$('crAvgRow').hidden=true;$('xPick').className='';
