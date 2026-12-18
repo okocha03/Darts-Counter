@@ -561,6 +561,8 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .bk-row small{display:block;font-size:12.5px;color:var(--mute)}
 .t-train .mtile{min-height:60px;background:transparent}
 .t-train .mtile .nm{font-size:17px}
+.t-sub{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:6px 2px -2px;opacity:.85}
+.t-train .mtile.t-plan{grid-column:span 2;border-color:var(--amber);background:color-mix(in srgb,var(--amber) 9%,transparent)}
 .home-more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .home-more button{min-height:48px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.03em;text-transform:uppercase}
 .mp.sm{padding:8px 10px}
@@ -984,18 +986,30 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       </div>
       <div class="t-sec">Training</div>
       <div class="t-train">
-        <button class="mtile" type="button" data-hk="plan"><span class="nm">Training heute</span><span class="who" id="planSub">Plan aus deinen Schwächen</span></button>
+        <button class="mtile t-plan" type="button" data-hk="plan"><span class="nm">Training heute</span><span class="who" id="planSub">Plan aus deinen Schwächen</span></button>
+      </div>
+      <div class="t-sub">Checkout</div>
+      <div class="t-train">
         <button class="mtile" type="button" data-hk="k121"><span class="nm">121 Checkout</span><span class="who">Checkout üben</span></button>
+        <button class="mtile" type="button" data-hk="k170"><span class="nm">170</span><span class="who">12, 9, 6 Darts gegen den Wixxer</span></button>
         <button class="mtile" type="button" data-hk="xlim"><span class="nm">X01 Limit</span><span class="who">z. B. 501 in höchstens 18 Darts</span></button>
         <button class="mtile" type="button" data-hk="rco"><span class="nm">Zufalls-Checkout</span><span class="who">Zufällige Zahl in 3, 6 oder 9 Darts checken</span></button>
         <button class="mtile" type="button" data-hk="c40"><span class="nm">Catch 40</span><span class="who">61 bis 100 in höchstens 6 Darts</span></button>
-        <button class="mtile" type="button" data-hk="ton"><span class="nm">Ton Machine</span><span class="who">Wie viele 100+ in 10 Aufnahmen?</span></button>
-        <button class="mtile" type="button" data-hk="drec"><span class="nm">Doppel-Rettung</span><span class="who">Doppel treffen, auch nach einem Single</span></button>
-        <button class="mtile" type="button" data-hk="k170"><span class="nm">170</span><span class="who">12, 9, 6 Darts gegen den Wixxer</span></button>
+      </div>
+      <div class="t-sub">Doppel und Bull</div>
+      <div class="t-train">
         <button class="mtile" type="button" data-hk="dbl"><span class="nm">Doppel</span><span class="who">D1–D20 und Bull</span></button>
+        <button class="mtile" type="button" data-hk="drec"><span class="nm">Doppel-Rettung</span><span class="who">Doppel treffen, auch nach einem Single</span></button>
+        <button class="mtile" type="button" data-hk="bull"><span class="nm">Bull</span><span class="who">Daneben, Bull, Bullseye</span></button>
+      </div>
+      <div class="t-sub">Scoring</div>
+      <div class="t-train">
+        <button class="mtile" type="button" data-hk="ton"><span class="nm">Ton Machine</span><span class="who">Wie viele 100+ in 10 Aufnahmen?</span></button>
         <button class="mtile" type="button" data-hk="score"><span class="nm">99 Darts</span><span class="who">Jedes Feld zählt, Zielfeld frei wählbar</span></button>
         <button class="mtile" type="button" data-hk="up"><span class="nm">Hochzählen</span><span class="who">Punkte sammeln, z. B. bis 100.000</span></button>
-        <button class="mtile" type="button" data-hk="bull"><span class="nm">Bull</span><span class="who">Daneben, Bull, Bullseye</span></button>
+      </div>
+      <div class="t-sub">Eigene</div>
+      <div class="t-train">
         <button class="mtile" type="button" data-hk="ch"><span class="nm">Challenge</span><span class="who">Eigene Aufgaben mit Zeit</span></button>
       </div>
       <div class="t-sec t-gap">Spieler</div>
@@ -6231,6 +6245,7 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Doppel und Bull':['Doubles et bull','Doubles and bull','Duebel a Bull'],
 'bis {0}':['jusqu\'à {0}','up to {0}','bis {0}'],
 '{0} von {1} Darts':['{0} fléchettes sur {1}','{0} of {1} darts','{0} vu {1} Darts'],
 '{0} von {1} getroffen':['{0} touchés sur {1}','{0} of {1} hit','{0} vu {1} getraff'],
