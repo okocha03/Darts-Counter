@@ -3278,11 +3278,11 @@ function botVisit(rest,DO,A){
       var sc=scoreCalc(run);
       var sfn=sfNone(run.target);
       $('trTitle').textContent=sfTitle(run.target);
-      $('trBigLabel').textContent='Ø 3 Darts';
+      $('trBigLabel').textContent='Punkte';
       $('trBigRight').textContent='Aufnahme '+Math.min(run.seq.length+1,SCORE_VISITS)+' von '+SCORE_VISITS;
-      big.textContent=fmtAvg(sc.avg);
+      big.textContent=fmt(sc.pts);
       $('trTarget').innerHTML=run.done?'':sfn?'<b>99 Darts</b>Jedes Feld zählt, Punkte pro Aufnahme eintragen':'<b>'+sfName(run.target)+'</b>Jedes Feld zählt, Punkte und Treffer eintragen';
-      $('trStats').innerHTML=(sfn?tile('Ø / Dart',fmtAvg(sc.darts?sc.pts/sc.darts:null),true):tile('Trefferquote',fmtPct(sc.trate),true))+tile('Punkte',fmt(sc.pts))+tile('Darts',fmt(sc.darts))+tile('Rekord',XK.score.fmt(trainBest('score:'+run.target)));
+      $('trStats').innerHTML=(sfn?tile('Ø / Dart',fmtAvg(sc.darts?sc.pts/sc.darts:null),true):tile('Trefferquote',fmtPct(sc.trate),true))+tile('Ø 3 Darts',fmtAvg(sc.avg))+tile('Darts',fmt(sc.darts))+tile('Rekord',XK.score.fmt(trainBest('score:'+run.target)));
       acts.className='tr-actions one';
       morph(acts,padHtml('Aufnahme '+(run.seq.length+1),'Punkte dieser Aufnahme',sfn?false:sfName(run.target)));
     }
