@@ -555,6 +555,10 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 @keyframes toastfill{from{width:0}to{width:100%}}
 @media (prefers-reduced-motion:reduce){.toast.run .toast-bar i{animation:none;width:100%}}
 .bk-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.home-bk{display:flex;align-items:stretch;gap:6px}
+.home-bk .home-match{flex:1;background:var(--panel);border-color:var(--amber)}
+.home-bk .home-match small{color:var(--mute)}
+.home-bk .bk-x{width:48px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font-size:18px;flex:none}
 .bk-row .ic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;background:var(--key)}
 .bk-row .ic.ok{background:#3fbf7f;color:#0b1a12}
 .bk-row b{display:block;font-size:14px}
@@ -966,6 +970,7 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
     <div class="home-actions">
       <button class="home-continue" id="homeContinue" type="button" hidden><span><small>Weiterspielen</small><b id="homeContName"></b></span><span id="homeContRest" class="home-title" style="font-size:26px"></span></button>
       <button class="home-match" id="homeTrain" type="button" hidden><span><b>Training fortsetzen</b><small id="homeTrainSub"></small></span><span aria-hidden="true">›</span></button>
+      <div class="home-bk" id="homeBk" hidden><button class="home-match" id="homeBkGo" type="button"><span><b>Sicherung fällig</b><small id="homeBkSub"></small></span><span aria-hidden="true">💾</span></button><button class="bk-x" id="homeBkLater" type="button" aria-label="Später erinnern">✕</button></div>
       <button class="home-match" id="homeMatch" type="button"><span><b>Match fortsetzen</b><small id="homeMatchSub"></small></span><span aria-hidden="true">›</span></button>
     </div>
     <nav class="mtiles" id="tiles" aria-label="Spielmodi">
@@ -3718,6 +3723,7 @@ function botVisit(rest,DO,A){
   function renderHome(){
     var pl=activePlayer();
     planSub();
+    try{renderHomeBk();}catch(e){}
     try{var hs=streakOf(hist);$('homeStreak').hidden=hs.cur<1;$('homeStreakN').textContent=hs.cur;$('homeStreak').classList.toggle('dim',!hs.today);}catch(e){}
     $('homePName').textContent=pl.name;
     $('homeAv').textContent=(pl.name.trim().charAt(0)||'?').toUpperCase();
@@ -6245,6 +6251,22 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Sicherung fällig':['Sauvegarde à faire','Backup due','Sécherung fälleg'],
+'Später erinnern':['Rappeler plus tard','Remind me later','Méi spéit erënneren'],
+'Letzte Sicherungsdatei':['Dernier fichier de sauvegarde','Last backup file','Lescht Sécherungsdatei'],
+'Noch keine Sicherungsdatei':['Pas encore de fichier de sauvegarde','No backup file yet','Nach keng Sécherungsdatei'],
+'Deine Daten liegen nur auf diesem Handy. Speichere einmal pro Woche eine Sicherungsdatei, zum Beispiel in iCloud Drive.':['Tes données sont seulement sur ce téléphone. Enregistre un fichier de sauvegarde une fois par semaine, par exemple dans iCloud Drive.','Your data is only on this phone. Save a backup file once a week, for example to iCloud Drive.','Deng Daten sinn nëmmen op dësem Handy. Späicher eemol d\'Woch eng Sécherungsdatei, zum Beispill an iCloud Drive.'],
+'Sicherung speichern':['Enregistrer la sauvegarde','Save backup','Sécherung späicheren'],
+'Aus Datei holen':['Restaurer depuis un fichier','Restore from file','Aus Datei zréckhuelen'],
+'Beim Speichern öffnet sich das Teilen-Menü: wähle „In Dateien sichern“.':['À l\'enregistrement, le menu Partager s\'ouvre : choisis « Enregistrer dans Fichiers ».','When saving, the share menu opens: choose “Save to Files”.','Beim Späicheren geet de Deele-Menü op: wiel „An Dateien sécheren“.'],
+'Ist die Sicherung älter als 7 Tage, erinnert dich die Startseite.':['Si la sauvegarde a plus de 7 jours, l\'accueil te le rappelle.','If the backup is older than 7 days, the home screen reminds you.','Ass d\'Sécherung méi al wéi 7 Deeg, erënnert dech d\'Startsäit.'],
+'Gespeichert. Bewahre die Datei gut auf, zum Beispiel in iCloud Drive.':['Enregistré. Garde bien le fichier, par exemple dans iCloud Drive.','Saved. Keep the file safe, for example in iCloud Drive.','Gespäichert. Haal d\'Datei gutt op, zum Beispill an iCloud Drive.'],
+'Das ist keine gültige Sicherungsdatei.':['Ce n\'est pas un fichier de sauvegarde valide.','This is not a valid backup file.','Dat ass keng gülteg Sécherungsdatei.'],
+'Die Datei konnte nicht gelesen werden.':['Le fichier n\'a pas pu être lu.','The file could not be read.','D\'Datei konnt net gelies ginn.'],
+'Wiederherstellen ging nicht.':['La restauration a échoué.','Restoring failed.','Zréckhuelen huet net geklappt.'],
+'Speichern ging nicht. Nimm unten „Alle Daten kopieren“ und speichere den Text in einer Notiz.':['L\'enregistrement a échoué. Utilise « Copier toutes les données » plus bas et garde le texte dans une note.','Saving failed. Use “Copy all data” below and keep the text in a note.','Späicheren huet net geklappt. Huel ënnen „All Daten kopéieren“ a späicher den Text an enger Notiz.'],
+'Letzte Sicherung vor {0} Tagen · tippen zum Speichern':['Dernière sauvegarde il y a {0} jours · touche pour enregistrer','Last backup {0} days ago · tap to save','Lescht Sécherung virun {0} Deeg · tippen fir ze späicheren'],
+'Noch keine Sicherungsdatei · tippen zum Speichern':['Pas encore de sauvegarde · touche pour enregistrer','No backup file yet · tap to save','Nach keng Sécherungsdatei · tippen fir ze späicheren'],
 'Doppel und Bull':['Doubles et bull','Doubles and bull','Duebel a Bull'],
 'bis {0}':['jusqu\'à {0}','up to {0}','bis {0}'],
 '{0} von {1} Darts':['{0} fléchettes sur {1}','{0} of {1} darts','{0} vu {1} Darts'],
@@ -7638,6 +7660,47 @@ function botVisit(rest,DO,A){
     }catch(e){return false;}
     return true;
   }
+  /* Sicherungsdatei (Home-Bildschirm-App ohne Claude-Konto) */
+  var FB_DAYS=7, FB_KEY='darts-bk-file-at', FB_SNZ='darts-bk-file-snooze';
+  function fbAt(){try{return +localStorage.getItem(FB_KEY)||0;}catch(e){return 0;}}
+  function fbName(){var d=new Date();return 'darts-sicherung-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.txt';}
+  function fbMsg(t){var m=$('fbMsg');if(m)m.textContent=t;}
+  function fbDone(){try{localStorage.setItem(FB_KEY,String(Date.now()));localStorage.removeItem(FB_SNZ);}catch(e){}renderBk();renderHomeBk();}
+  function fbSave(){
+    var txt=xfEncode(), nm=fbName(), f=null;
+    try{f=new File([txt],nm,{type:'text/plain'});}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:'Darts Sicherung'}).then(function(){fbDone();fbMsg('Gespeichert. Bewahre die Datei gut auf, zum Beispiel in iCloud Drive.');},function(e){if(!e||e.name!=='AbortError')fbDownload(txt,nm);});
+      return;
+    }
+    fbDownload(txt,nm);
+  }
+  function fbDownload(txt,nm){
+    try{var u=URL.createObjectURL(new Blob([txt],{type:'text/plain'})), a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},2000);fbDone();fbMsg('Die Datei „'+nm+'“ wurde heruntergeladen.');}
+    catch(e){fbMsg('Speichern ging nicht. Nimm unten „Alle Daten kopieren“ und speichere den Text in einer Notiz.');}
+  }
+  function fbLoadFile(file){
+    if(!file)return;var rd=new FileReader();
+    rd.onload=function(){var o=xfDecode(String(rd.result||''));
+      if(!o){fbMsg('Das ist keine gültige Sicherungsdatei.');return;}
+      askConfirm('Alle Daten ersetzen?','Die Spieler, Spiele und Einstellungen auf diesem Gerät werden durch die Sicherung vom '+bkFmt(o.at)+' ersetzt.',function(){
+        if(bkApply(o.d)){try{localStorage.setItem(FB_KEY,String(o.at));}catch(e){}try{location.reload();}catch(e){}}else fbMsg('Wiederherstellen ging nicht.');
+      });$('cfYes').textContent='Ersetzen';
+    };
+    rd.onerror=function(){fbMsg('Die Datei konnte nicht gelesen werden.');};
+    rd.readAsText(file);
+  }
+  $('stBk').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='fbSave')fbSave();if(b.id==='fbLoad'){var i=$('fbFile');i.value='';i.click();}});
+  $('stBk').addEventListener('change',function(e){if(e.target.id==='fbFile')fbLoadFile(e.target.files&&e.target.files[0]);});
+  function renderHomeBk(){
+    var el=$('homeBk');if(!el)return;
+    var show=false, fa=fbAt(), snz=0;try{snz=+localStorage.getItem(FB_SNZ)||0;}catch(e){}
+    if(!window.claude&&Date.now()>snz&&Date.now()-fa>FB_DAYS*864e5){try{show=bkHasLocal();}catch(e){}}
+    el.hidden=!show;
+    if(show)$('homeBkSub').textContent=fa?'Letzte Sicherung vor '+Math.floor((Date.now()-fa)/864e5)+' Tagen · tippen zum Speichern':'Noch keine Sicherungsdatei · tippen zum Speichern';
+  }
+  $('homeBkGo').addEventListener('click',function(){fbSave();});
+  $('homeBkLater').addEventListener('click',function(){try{localStorage.setItem(FB_SNZ,String(Date.now()+2*864e5));}catch(e){}renderHomeBk();});
   /* Alle Daten als Text übertragen (Umzug in die eigene App oder auf ein anderes Handy) */
   function xfEncode(){var j=JSON.stringify({v:1,at:Date.now(),d:bkCollect()});return 'DARTSALL1:'+btoa(unescape(encodeURIComponent(j)));}
   function xfDecode(t){var m=/DARTSALL1:([A-Za-z0-9+\/=\s]+)/.exec(t||'');if(!m)return null;try{var o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,'')))));return o&&o.d&&typeof o.d==='object'?o:null;}catch(e){return null;}}
@@ -7660,7 +7723,11 @@ function botVisit(rest,DO,A){
     var el=$('stBk');if(!el)return;
     var h='';
     if(!window.claude){
-      el.innerHTML='<div class="bk-row"><span class="ic">–</span><div><b>Keine automatische Sicherung</b><small>Deine Daten liegen nur auf diesem Handy. Kopiere ab und zu alle Daten (unten) und speichere den Text in einer Notiz.</small></div></div>';return;
+      var fa=fbAt();
+      el.innerHTML='<div class="bk-row"><span class="ic'+(fa&&Date.now()-fa<FB_DAYS*864e5?' ok':'')+'">'+(fa?'✓':'!')+'</span><div><b>'+(fa?'Letzte Sicherungsdatei':'Noch keine Sicherungsdatei')+'</b><small>'+(fa?bkFmt(fa):'Deine Daten liegen nur auf diesem Handy. Speichere einmal pro Woche eine Sicherungsdatei, zum Beispiel in iCloud Drive.')+'</small></div></div>'+
+        '<div class="wk-edit"><button class="btn sm primary" id="fbSave" type="button">Sicherung speichern</button><button class="btn sm" id="fbLoad" type="button">Aus Datei holen</button></div>'+
+        '<input type="file" id="fbFile" accept=".txt,.json,text/plain,application/json" hidden>'+
+        '<p class="ms-note" id="fbMsg" style="margin-bottom:0">Beim Speichern öffnet sich das Teilen-Menü: wähle „In Dateien sichern“. Ist die Sicherung älter als '+FB_DAYS+' Tage, erinnert dich die Startseite.</p>';return;
     }
     if(!bkReady){
       h='<div class="bk-row"><span class="ic">–</span><div><b>Sicherung nicht verfügbar</b><small>Nur wenn du in deinem Claude-Konto angemeldet bist. Deine Daten bleiben trotzdem auf diesem Gerät.</small></div></div>';
