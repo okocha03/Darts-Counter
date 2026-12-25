@@ -1114,6 +1114,8 @@ h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       <div class="ms-seg" id="mStart" role="group" aria-label="Startpunkte"></div>
       <label class="check" style="margin:12px 0 0"><input type="checkbox" id="mDI"> Double-In</label>
       <label class="check" style="margin:8px 0 0"><input type="checkbox" id="mDO"> Double-Out</label>
+      <label class="check" style="margin:8px 0 0"><input type="checkbox" id="mTB"> Entscheidung mit 2 Legs Vorsprung</label>
+      <p class="ms-note" style="margin:4px 0 0">Im letzten Satz (ohne Sätze: im ganzen Match) muss man mit 2 Legs Unterschied gewinnen, wie bei der World Matchplay. Steht es nach 4 Zusatzlegs noch gleich, entscheidet ein letztes Leg.</p>
       <div class="opp-avg" id="mOwnRow" hidden style="margin:10px 0 0"><input class="small-field" id="mOwn" type="text" inputmode="numeric" autocomplete="off" aria-label="Eigener Startwert" placeholder="z. B. 100000"><span class="hint" style="margin:0">Eigener Startwert (2 bis 100.000)</span></div>
     </section>
     <section class="ms-card" id="msOpt" hidden><span class="field-label" id="msOptLabel"></span><div class="pick" id="msOptPick" style="margin:0"></div></section>
@@ -4947,7 +4949,8 @@ function botVisit(rest,DO,A){
     M.legs.forEach(function(l){
       if(l.winner==null||l.winner<0)return;
       legs[l.winner]++;
-      if(legs[l.winner]>=M.legsTo){sets[l.winner]++;for(var j=0;j<n;j++)legs[j]=0;if(sets[l.winner]>=M.setsTo)winner=l.winner;}
+      var w0=legs[l.winner], tbOn=M.TB&&M.legsTo>1&&sets.every(function(x){return x===M.setsTo-1;}), oth=Math.max.apply(null,legs.filter(function(x,j){return j!==l.winner;}).concat([0]));
+      if(w0>=M.legsTo&&(!tbOn||w0-oth>=2||w0>=M.legsTo+2)){sets[l.winner]++;for(var j=0;j<n;j++)legs[j]=0;if(sets[l.winner]>=M.setsTo)winner=l.winner;}
     });
     return {sets:sets,legs:legs,winner:winner};
   }
@@ -4983,7 +4986,7 @@ function botVisit(rest,DO,A){
       cob:cob,dblHit:dh,dblAtt:da,scP:scP,scD:scD,busts:busts,bk:bk,freq:freq,b60:b60,b80:b80,b100:b100,b120:b120,b140:b140};
   }
   function mTitle(){
-    return (mCr()?'Cricket':mParty()?MODE_NAMES[M.game]+(M.game==='atc'&&M.variant!=='any'?' '+ATC[M.variant].name:''):M.start)+' · '+(M.setsTo>1?'Best of '+(M.setsTo*2-1)+' Sets, ':'')+'Best of '+(M.legsTo*2-1)+(M.legsTo===1?' Leg':' Legs')+(M.game==='x01'&&M.DI?' · Double-In':'')+(M.game==='x01'&&M.DO?' · Double-Out':'');
+    return (mCr()?'Cricket':mParty()?MODE_NAMES[M.game]+(M.game==='atc'&&M.variant!=='any'?' '+ATC[M.variant].name:''):M.start)+' · '+(M.setsTo>1?'Best of '+(M.setsTo*2-1)+' Sets, ':'')+'Best of '+(M.legsTo*2-1)+(M.legsTo===1?' Leg':' Legs')+(M.game==='x01'&&M.DI?' · Double-In':'')+(M.game==='x01'&&M.DO?' · Double-Out':'')+(M.TB?' · 2 Legs Vorsprung':'');
   }
   function mName(i){var p=M.ps[i];return p.cup?p.name:p.bot?(p.me?(mCr()?'Bot wie du · MPR '+fmtAvg(p.bot*0.04):'Bot wie du · Ø '+mBotLvl(i)):'Bot Ø '+p.bot):p.name;}
   function mBotLvl(p){return M.ps[p].bot;}
@@ -5000,6 +5003,7 @@ function botVisit(rest,DO,A){
       if(typeof last.start==='number')d.start=last.start;
       if(typeof last.DO==='boolean')d.DO=last.DO;
       d.DI=!!last.DI;
+      d.TB=!!last.TB;
       if(last.who==='multi'||last.who==='bot'||last.who==='solo')d.who=last.who;
       if(last.showCo===false)d.showCo=false;
       if(last.legsTo>=1&&last.legsTo<=11)d.legsTo=last.legsTo;
@@ -5040,6 +5044,7 @@ function botVisit(rest,DO,A){
     $('msBot').hidden=g==='killer';$('msSolo').hidden=g==='killer';
     $('msMulti').textContent=g==='killer'?'Spieler wählen':'Mehrere Spieler';
     $('mDI').checked=!!d.DI;
+    $('mTB').checked=!!d.TB;
     $('msX01').hidden=g!=='x01';
     $('msCrRules').hidden=g==='x01';
     $('msCrRules').textContent=MS_RULES[g]?MS_RULES[g](d):'';
@@ -5166,6 +5171,7 @@ function botVisit(rest,DO,A){
     renderMatchSetup();$('mSetup').scrollTop=0;
   });
   $('mDI').addEventListener('change',function(){mDraft.DI=$('mDI').checked;});
+  $('mTB').addEventListener('change',function(){mDraft.TB=$('mTB').checked;});
   function msAddPlayer(){
     var nm=$('msName').value.trim().slice(0,24);
     if(!nm){$('mErr').textContent='Gib einen Namen ein.';return;}
@@ -5213,7 +5219,7 @@ function botVisit(rest,DO,A){
     }
     var ps=d.pids.map(function(id){var pl=players.list.filter(function(x){return x.id===id;})[0];return {pid:id,name:pl.name,bot:null};});
     if(d.bot!=null)ps.push({pid:null,name:'Bot',bot:d.bot,me:!!(d.botMe&&(d.game==='x01'||d.game==='cricket'))});
-    M={id:newId(),game:d.game,variant:d.variant,lives:d.lives,nums:d.game==='killer'?killerNums(ps.length):null,showCo:d.showCo!==false,DI:d.game==='x01'&&!!d.DI,start:d.start,DO:!!d.DO,legsTo:d.legsTo,setsTo:d.setsTo,ps:ps,legs:[{starter:0,vs:[],winner:null}],done:false,startedAt:Date.now()};
+    M={id:newId(),game:d.game,variant:d.variant,lives:d.lives,nums:d.game==='killer'?killerNums(ps.length):null,showCo:d.showCo!==false,DI:d.game==='x01'&&!!d.DI,TB:d.game==='x01'&&!!d.TB,start:d.start,DO:!!d.DO,legsTo:d.legsTo,setsTo:d.setsTo,ps:ps,legs:[{starter:0,vs:[],winner:null}],done:false,startedAt:Date.now()};
     mInput='';mDbl=0;mPend=null;mCur=[];mCrMult=1;mLegOpen=null;
     if(typeof d.first==='number'&&d.first<ps.length&&d.game!=='killer')M.legs[0].starter=d.first;
     closeMatchSetup();$('home').hidden=true;
@@ -5877,7 +5883,7 @@ function botVisit(rest,DO,A){
   $('mAgain').addEventListener('click',function(){
     if(M&&M.ev){var eid=M.ev.id;M=null;mSave();closeMatch();evOpen(eid);return;}
     var o=M;
-    M={id:newId(),game:o.game,variant:o.variant,lives:o.lives,nums:o.game==='killer'?killerNums(o.ps.length):o.nums,showCo:o.showCo,DI:o.DI,start:o.start,DO:o.DO,legsTo:o.legsTo,setsTo:o.setsTo,ps:o.ps,legs:[{starter:(o.legs[0].starter+1)%o.ps.length,vs:[],winner:null}],done:false,startedAt:Date.now()};
+    M={id:newId(),game:o.game,variant:o.variant,lives:o.lives,nums:o.game==='killer'?killerNums(o.ps.length):o.nums,showCo:o.showCo,DI:o.DI,TB:o.TB,start:o.start,DO:o.DO,legsTo:o.legsTo,setsTo:o.setsTo,ps:o.ps,legs:[{starter:(o.legs[0].starter+1)%o.ps.length,vs:[],winner:null}],done:false,startedAt:Date.now()};
     mInput='';mDbl=0;mPend=null;mCur=[];mCrMult=1;mSave();renderMatch();
     if(M.ps.length>1&&M.game!=='killer'){agfAsk();return;}
     mMaybeBot();
@@ -6261,6 +6267,10 @@ function botVisit(rest,DO,A){
 'Leg {0} · noch {1} Darts':['Leg {0} · encore {1} fléchettes','Leg {0} · {1} darts left','Leg {0} · nach {1} Darts'],
 'in höchstens {0} Darts':['en {0} fléchettes max.','in at most {0} darts','an héchstens {0} Darts'],
 'Gecheckt!':['Fini !','Checked out!','Gecheckt!'],
+'Entscheidung mit 2 Legs Vorsprung':['Décision avec 2 legs d\'écart','Win by two clear legs','Entscheedung mat 2 Legs Virsprong'],
+'Im letzten Satz (ohne Sätze: im ganzen Match) muss man mit 2 Legs Unterschied gewinnen, wie bei der World Matchplay.':['Dans le dernier set (sans sets : tout le match), il faut gagner avec 2 legs d\'écart, comme au World Matchplay.','In the final set (without sets: the whole match) you must win by two clear legs, as at the World Matchplay.','Am leschte Saz (ouni Sätz: am ganze Match) muss een mat 2 Legs Ënnerscheed gewannen, wéi bei der World Matchplay.'],
+'Steht es nach 4 Zusatzlegs noch gleich, entscheidet ein letztes Leg.':['Si c\'est encore égal après 4 legs supplémentaires, un dernier leg décide.','If it is still level after 4 extra legs, one last leg decides.','Ass et no 4 Zousazlegs nach gläich, decidéiert e leschte Leg.'],
+'2 Legs Vorsprung':['2 legs d\'écart','two clear legs','2 Legs Virsprong'],
 'Sicherung fällig':['Sauvegarde à faire','Backup due','Sécherung fälleg'],
 'Später erinnern':['Rappeler plus tard','Remind me later','Méi spéit erënneren'],
 'Letzte Sicherungsdatei':['Dernier fichier de sauvegarde','Last backup file','Lescht Sécherungsdatei'],
